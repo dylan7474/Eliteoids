@@ -552,6 +552,15 @@
         } catch (e) {}
       }
 
+      function playWarning() {
+        if (!enabled || !initialized) return;
+        try {
+          const now = Tone.now();
+          chirpSynth.triggerAttackRelease('A4', '16n', now);
+          chirpSynth.triggerAttackRelease('A4', '16n', now + 0.18);
+        } catch (e) {}
+      }
+
       function playHit() {
         if (!enabled || !initialized) return;
         try {
@@ -610,7 +619,7 @@
         return enabled;
       }
 
-      return { init, playLaser, playExplosion, playOidRescue, playDock, playHit, playAlienSpeak, playHyperspace, setThrust, toggle };
+      return { init, playLaser, playExplosion, playOidRescue, playDock, playHit, playWarning, playAlienSpeak, playHyperspace, setThrust, toggle };
     })();
 
     // ----------------------------------------------------------------------------
@@ -1044,14 +1053,31 @@
         });
       }
 
-      // 6. Parallax background stars
+      // 6. Parallax background stars (one layer repeats every STAR_PERIOD px)
       const stars = [];
-      for (let i = 0; i < 160; i++) {
+      for (let i = 0; i < 120; i++) {
         stars.push({
-          x: Math.random() * WORLD_WIDTH,
+          x: Math.random() * STAR_PERIOD,
           y: Math.random() * (WORLD_HEIGHT - 160),
-          size: Math.random() < 0.25 ? 2 : 1,
-          alpha: 0.35 + Math.random() * 0.65
+          size: Math.random() < 0.2 ? 2 : 1,
+          alpha: 0.35 + Math.random() * 0.65,
+          tw: 1 + Math.random() * 3,
+          ph: Math.random() * Math.PI * 2
+        });
+      }
+
+      // 7. Distant mountain ranges (parallax) and surface rocks
+      const ridges = [
+        makeRidgeLayer(0.3, 64, WORLD_HEIGHT - 250, 270),
+        makeRidgeLayer(0.55, 80, WORLD_HEIGHT - 185, 210)
+      ];
+      const rocks = [];
+      for (let i = 0; i < 150; i++) {
+        rocks.push({
+          x: Math.random() * WORLD_WIDTH,
+          size: 2 + Math.random() * 5,
+          crystal: Math.random() < 0.18,
+          tilt: (Math.random() - 0.5) * 0.8
         });
       }
 
@@ -1064,6 +1090,15 @@
         turrets,
         raiders,
         stars,
+        ridges,
+        rocks,
+        shockwaves: [],
+        flashes: [],
+        shake: 0,
+        hurt: 0,
+        smokeTimer: 0,
+        fuelWarn: 0,
+        fuelBeepTimer: 0,
         oids: initialOids,
         bullets: [],
         particles: [],
@@ -1094,8 +1129,58 @@
       };
     }
 
+    const STAR_PERIOD = WORLD_WIDTH * 0.35;
+    const MAX_PARTICLES = 700;
+
+    // A wrapping range of hills. Its length is WORLD_WIDTH * factor, so it repeats
+    // seamlessly when the camera wraps round the planet.
+    function makeRidgeLayer(factor, segs, baseY, amp) {
+      const len = WORLD_WIDTH * factor;
+      const p1 = Math.random() * 6, p2 = Math.random() * 6, p3 = Math.random() * 6;
+      const pts = [];
+      for (let i = 0; i < segs; i++) {
+        const t = (i / segs) * Math.PI * 2;
+        pts.push(baseY
+          - (Math.sin(t * 2 + p1) * 0.5 + 0.5) * amp * 0.6
+          - (Math.sin(t * 5 + p2) * 0.5 + 0.5) * amp * 0.3
+          - (Math.sin(t * 11 + p3) * 0.5 + 0.5) * amp * 0.1);
+      }
+      return { factor, len, pts, segW: len / segs };
+    }
+
+    // Smoke drifts up and grows; debris falls; sparks glow.
+    function spawnSmoke(w, x, y, count = 1, dark = false) {
+      for (let i = 0; i < count && w.particles.length < MAX_PARTICLES; i++) {
+        w.particles.push({
+          x: wrapX(x + (Math.random() - 0.5) * 8), y,
+          vx: (Math.random() - 0.5) * 14 + 6, vy: -18 - Math.random() * 16,
+          life: 1.8 + Math.random() * 1.2, maxLife: 3,
+          color: dark ? '#52525b' : '#94a3b8', size: 4 + Math.random() * 4,
+          smoke: true
+        });
+      }
+    }
+
+    function addExplosion(w, x, y, scale, color) {
+      spawnParticles(w, x, y, Math.round(18 * scale), color, 150 * scale, 0.7);
+      spawnParticles(w, x, y, Math.round(10 * scale), '#fef3c7', 90 * scale, 0.35);
+      for (let i = 0; i < 8 * scale && w.particles.length < MAX_PARTICLES; i++) {
+        const a = -Math.random() * Math.PI;
+        const sp = (60 + Math.random() * 140) * scale;
+        w.particles.push({
+          x: wrapX(x), y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 0.9 + Math.random() * 0.6, maxLife: 1.5,
+          color: '#94a3b8', size: 2 + Math.random() * 2, debris: true, spin: Math.random() * 6
+        });
+      }
+      spawnSmoke(w, x, y, Math.round(5 * scale), true);
+      w.shockwaves.push({ x: wrapX(x), y, r: 4, maxR: 70 * scale, life: 0.45, maxLife: 0.45, color });
+      w.flashes.push({ x: wrapX(x), y, r: 90 * scale, life: 0.18, maxLife: 0.18, color });
+      w.shake = Math.max(w.shake, 5 * scale);
+    }
+
     function spawnParticles(w, x, y, count, color, speed = 110, life = 0.6) {
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count && w.particles.length < MAX_PARTICLES; i++) {
         const a = Math.random() * Math.PI * 2;
         const s = (0.25 + Math.random() * 0.85) * speed;
         w.particles.push({
@@ -1114,11 +1199,29 @@
     function updateParticles(w, dt) {
       for (let i = w.particles.length - 1; i >= 0; i--) {
         const p = w.particles[i];
+        if (p.debris) {
+          p.vy += 260 * dt;
+          if (p.y > getTerrainHeight(w, p.x)) { p.vy *= -0.35; p.vx *= 0.6; p.y = getTerrainHeight(w, p.x); }
+        } else if (p.smoke) {
+          p.size += 7 * dt;
+          p.vx *= Math.pow(0.6, dt);
+        }
         p.x = wrapX(p.x + p.vx * dt);
         p.y += p.vy * dt;
         p.life -= dt;
         if (p.life <= 0) w.particles.splice(i, 1);
       }
+      for (const list of [w.shockwaves, w.flashes]) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const e = list[i];
+          e.life -= dt;
+          if (e.maxR) e.r += (e.maxR - e.r) * Math.min(1, dt * 9);
+          if (e.life <= 0) list.splice(i, 1);
+        }
+      }
+      w.shake *= Math.pow(0.02, dt);
+      if (w.shake < 0.2) w.shake = 0;
+      w.hurt = Math.max(0, w.hurt - dt * 2.5);
     }
 
     function damageShip(w, amount, reason = 'Impact') {
@@ -1135,6 +1238,8 @@
 
       state.hull = Math.max(0, state.hull - amount);
       ship.invulnTimer = 0.45;
+      w.shake = Math.max(w.shake, 4 + amount * 0.25);
+      w.hurt = 1;
       spawnParticles(w, ship.x, ship.y, 14, '#f43f5e', 130, 0.45);
       SoundFX.playHit();
 
@@ -1142,7 +1247,7 @@
         ship.dead = true;
         SoundFX.setThrust(false);
         SoundFX.playExplosion();
-        spawnParticles(w, ship.x, ship.y, 45, '#fbbf24', 190, 1.0);
+        addExplosion(w, ship.x, ship.y, 2.2, '#fbbf24');
         spawnParticles(w, ship.x, ship.y, 35, '#f43f5e', 140, 0.9);
         setTimeout(() => {
           if (state.world !== w) return;
@@ -1228,6 +1333,19 @@
         ship.vx += Math.cos(ship.angle) * thrustPower * dt;
         ship.vy += Math.sin(ship.angle) * thrustPower * dt;
         ship.fuel = Math.max(0, ship.fuel - 2.6 * dt);
+
+        // Exhaust kicks up dust when the ship is close to the ground
+        const gy = getTerrainHeight(w, ship.x);
+        const altNow = gy - ship.y;
+        if (altNow < 90 && Math.random() < 0.6 && w.particles.length < MAX_PARTICLES) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          w.particles.push({
+            x: wrapX(ship.x + side * (6 + Math.random() * 10)), y: gy - 2,
+            vx: side * (60 + Math.random() * 70) * (1 - altNow / 90), vy: -10 - Math.random() * 18,
+            life: 0.6 + Math.random() * 0.4, maxLife: 1,
+            color: w.sys.surfaceStroke, size: 2 + Math.random() * 3, smoke: true
+          });
+        }
 
         if (Math.random() < 0.7) {
           const bx = ship.x - Math.cos(ship.angle) * 14;
@@ -1421,7 +1539,7 @@
               if (fac.hp <= 0) {
                 fac.destroyed = true;
                 SoundFX.playExplosion();
-                spawnParticles(w, fac.x, fac.y - 14, 28, '#fbbf24', 150, 0.75);
+                addExplosion(w, fac.x, fac.y - 14, 1.8, '#fbbf24');
                 for (let k = 0; k < fac.oidsInside; k++) {
                   const ox = wrapX(fac.x + (k - 1) * 18);
                   w.oids.push({
@@ -1450,7 +1568,7 @@
                   t.destroyed = true;
                   w.sortieKills++;
                   SoundFX.playExplosion();
-                  spawnParticles(w, t.x, t.y - 8, 18, '#fb7185', 120, 0.55);
+                  addExplosion(w, t.x, t.y - 8, 1.1, '#fb7185');
                 }
                 break;
               }
@@ -1468,7 +1586,7 @@
                 if (r.hp <= 0) {
                   w.sortieKills++;
                   SoundFX.playExplosion();
-                  spawnParticles(w, r.x, r.y, 24, '#f43f5e', 145, 0.65);
+                  addExplosion(w, r.x, r.y, 1.3, '#f43f5e');
                   w.salvage.push({
                     x: r.x,
                     y: r.y,
@@ -1538,9 +1656,40 @@
         if (s.life <= 0) w.salvage.splice(i, 1);
       }
 
-      // 9. Factory Hit Flash decay
+      // 9. Factory Hit Flash decay, chimney smoke, wreck fires
+      w.smokeTimer -= dt;
+      const puff = w.smokeTimer <= 0;
+      if (puff) w.smokeTimer = 0.22;
       for (const fac of w.factories) {
         if (fac.hitFlash > 0) fac.hitFlash -= dt;
+        if (puff && Math.abs(deltaX(fac.x, ship.x)) < 900) {
+          if (fac.destroyed) spawnSmoke(w, fac.x + (Math.random() - 0.5) * 30, fac.y - 6, 1, true);
+          else if (Math.random() < 0.6) spawnSmoke(w, fac.x + fac.w * 0.3, fac.y - fac.h - 16, 1);
+        }
+      }
+      for (const r of w.raiders) {
+        if (Math.random() < 0.5 && w.particles.length < MAX_PARTICLES) {
+          w.particles.push({
+            x: wrapX(r.x - Math.cos(r.angle) * 14), y: r.y - Math.sin(r.angle) * 14,
+            vx: -r.vx * 0.2, vy: -r.vy * 0.2, life: 0.35, maxLife: 0.35, color: '#fb7185', size: 2
+          });
+        }
+      }
+
+      // 9b. Low fuel warning: 1 = low (25%), 2 = critical (10%), 3 = empty
+      const fuelPct = ship.fuel / ship.maxFuel;
+      const warn = ship.fuel <= 0 ? 3 : fuelPct <= 0.10 ? 2 : fuelPct <= 0.25 ? 1 : 0;
+      if (warn > w.fuelWarn) {
+        SoundFX.playWarning();
+        if (warn === 1) showToast('⚠ LOW FUEL — 25% LEFT. PLAN YOUR CLIMB TO ORBIT', 'text-amber-300');
+        if (warn === 2) showToast('⚠ FUEL CRITICAL — HEAD FOR ORBIT NOW', 'text-rose-300');
+        if (warn === 3) showToast('⚠ OUT OF FUEL — USE EMERGENCY ABORT', 'text-rose-300');
+        w.fuelBeepTimer = 3;
+      }
+      w.fuelWarn = warn;
+      if (warn >= 2) {
+        w.fuelBeepTimer -= dt;
+        if (w.fuelBeepTimer <= 0) { SoundFX.playWarning(); w.fuelBeepTimer = 3; }
       }
 
       // 10. Particles & Smooth Defender-Style Panoramic Camera Tracking
@@ -1586,6 +1735,142 @@
       ctx.fillText(label, x, y + h - 1);
     }
 
+    // ----------------------------------------------------------------------------
+    // GRAPHICS HELPERS: colour maths, cached glow sprites, sky planet, ridges
+    // ----------------------------------------------------------------------------
+    function hexRgb(hex) {
+      const n = parseInt(hex.slice(1, 7), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function rgba(hex, a) {
+      const [r, g, b] = hexRgb(hex);
+      return `rgba(${r}, ${g}, ${b}, ${a})`;
+    }
+    function mixHex(a, b, t) {
+      const A = hexRgb(a), B = hexRgb(b);
+      return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+    }
+
+    // A soft round light, drawn once per colour and reused (much cheaper than shadowBlur).
+    const glowCache = new Map();
+    function glowSprite(color) {
+      let c = glowCache.get(color);
+      if (!c) {
+        c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const g = c.getContext('2d');
+        const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, rgba(color, 1));
+        grad.addColorStop(0.18, rgba(color, 0.6));
+        grad.addColorStop(0.45, rgba(color, 0.18));
+        grad.addColorStop(1, rgba(color, 0));
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 64, 64);
+        glowCache.set(color, c);
+      }
+      return c;
+    }
+    function drawGlow(x, y, radius, color, alpha = 1) {
+      if (radius <= 0 || alpha <= 0) return;
+      ctx.globalAlpha = Math.min(1, alpha);
+      ctx.drawImage(glowSprite(color), x - radius, y - radius, radius * 2, radius * 2);
+      ctx.globalAlpha = 1;
+    }
+
+    let vignetteCache = { w: 0, h: 0, g: null };
+    function getVignette(cw, ch) {
+      if (vignetteCache.w !== cw || vignetteCache.h !== ch) {
+        const g = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+        g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0.55)');
+        vignetteCache = { w: cw, h: ch, g };
+      }
+      return vignetteCache.g;
+    }
+
+    // The system's sister world hanging in the sky; drifts gently as you fly round.
+    function drawSkyPlanet(w, cw, ch) {
+      const sys = w.sys;
+      const r = Math.min(cw, ch) * 0.13;
+      const x = cw * 0.72 + Math.sin((w.cameraX / WORLD_WIDTH) * Math.PI * 2) * cw * 0.12;
+      const y = ch * 0.3 - w.cameraY * 0.08;
+      const ringed = sys.id.length % 2 === 0;
+      const ring = (front) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-0.35);
+        ctx.strokeStyle = rgba(sys.starColor, 0.45);
+        ctx.lineWidth = r * 0.12;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.8, r * 0.42, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(x, y, r * 1.9, sys.starColor, 0.22);
+      ctx.restore();
+      if (ringed) ring(false);
+
+      const body = ctx.createRadialGradient(x - r * 0.45, y - r * 0.45, r * 0.1, x, y, r);
+      body.addColorStop(0, mixHex(sys.starColor, '#ffffff', 0.35));
+      body.addColorStop(0.55, mixHex(sys.starColor, sys.skyTop, 0.55));
+      body.addColorStop(1, mixHex(sys.skyTop, '#000000', 0.5));
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // cloud bands and craters, clipped to the disc
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+      for (let k = -2; k <= 2; k++) ctx.fillRect(x - r, y + k * r * 0.32 - r * 0.06, r * 2, r * 0.1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+      for (const [cx, cy, cr] of [[-0.3, 0.2, 0.16], [0.25, -0.3, 0.1], [0.35, 0.35, 0.13], [-0.05, -0.05, 0.07]]) {
+        ctx.beginPath();
+        ctx.arc(x + cx * r, y + cy * r, cr * r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // night side
+      const shade = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+      shade.addColorStop(0.45, 'rgba(0, 0, 0, 0)');
+      shade.addColorStop(1, 'rgba(0, 0, 0, 0.7)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      ctx.restore();
+
+      if (ringed) ring(true);
+    }
+
+    function drawRidge(w, layer, cw, ch, color, strokeAlpha) {
+      const off = ((w.cameraX * layer.factor) % layer.len + layer.len) % layer.len;
+      const dy = -w.cameraY * layer.factor;
+      const n = layer.pts.length;
+      const i0 = Math.floor(off / layer.segW);
+      const count = Math.ceil(cw / layer.segW) + 2;
+      ctx.beginPath();
+      let firstX = 0, lastX = 0;
+      for (let s = 0; s <= count; s++) {
+        const i = i0 + s;
+        const sx = i * layer.segW - off;
+        const sy = layer.pts[((i % n) + n) % n] + dy;
+        if (s === 0) { ctx.moveTo(sx, sy); firstX = sx; } else ctx.lineTo(sx, sy);
+        lastX = sx;
+      }
+      ctx.strokeStyle = rgba(w.sys.surfaceStroke, strokeAlpha);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.lineTo(lastX, ch + 40);
+      ctx.lineTo(firstX, ch + 40);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
     function renderFrame() {
       const cw = canvas.clientWidth || 800;
       const ch = canvas.clientHeight || 500;
@@ -1619,144 +1904,306 @@
       };
       const toScreenY = (wy) => wy - w.cameraY;
 
-      // 1. Sky Gradient
+      // Screen shake (the HUD is drawn afterwards, so it stays still)
+      ctx.save();
+      if (w.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * w.shake * 2, (Math.random() - 0.5) * w.shake * 2);
+      }
+
+      // 1. Sky: gradient, nebula haze, twinkling stars, a planet in the sky
       const skyGrad = ctx.createLinearGradient(0, 0, 0, ch);
-      skyGrad.addColorStop(0, w.sys.skyTop);
+      skyGrad.addColorStop(0, '#02030a');
+      skyGrad.addColorStop(0.45, w.sys.skyTop);
       skyGrad.addColorStop(1, w.sys.skyBot);
       ctx.fillStyle = skyGrad;
+      ctx.fillRect(-20, -20, cw + 40, ch + 40);
+
+      const neb = ctx.createRadialGradient(cw * 0.25, ch * 0.2, 10, cw * 0.25, ch * 0.2, cw * 0.6);
+      neb.addColorStop(0, rgba(w.sys.starColor, 0.10));
+      neb.addColorStop(1, rgba(w.sys.starColor, 0));
+      ctx.fillStyle = neb;
       ctx.fillRect(0, 0, cw, ch);
 
-      // 2. Parallax Stars
+      const starOff = ((w.cameraX * 0.35) % STAR_PERIOD + STAR_PERIOD) % STAR_PERIOD;
       for (const st of w.stars) {
-        const sx = wrapX(st.x - w.cameraX * 0.35);
-        if (sx <= cw) {
-          ctx.fillStyle = `rgba(226, 232, 240, ${st.alpha})`;
-          ctx.fillRect(sx, st.y - w.cameraY * 0.25, st.size, st.size);
+        const a = st.alpha * (0.65 + 0.35 * Math.sin(w.time * st.tw + st.ph));
+        ctx.fillStyle = `rgba(226, 232, 240, ${a})`;
+        const sy = st.y - w.cameraY * 0.25;
+        for (let sx = st.x - starOff; sx < cw; sx += STAR_PERIOD) {
+          if (sx >= -2) ctx.fillRect(sx, sy, st.size, st.size);
         }
       }
+
+      drawSkyPlanet(w, cw, ch);
+
+      // 2. Distant mountain ranges, far then near
+      // far hills fade into the sky (aerial perspective), near ones are closer to the ground colour
+      const farCol = mixHex(mixHex(w.sys.skyBot, w.sys.starColor, 0.14), w.sys.groundColor, 0.15);
+      const nearCol = mixHex(w.sys.skyBot, w.sys.groundColor, 0.6);
+      drawRidge(w, w.ridges[0], cw, ch, farCol, 0.16);
+      // atmospheric haze between the two ranges
+      const hazeTop = toScreenY(WORLD_HEIGHT - 330);
+      const haze = ctx.createLinearGradient(0, hazeTop, 0, hazeTop + 260);
+      haze.addColorStop(0, rgba(w.sys.skyBot, 0));
+      haze.addColorStop(1, rgba(w.sys.surfaceStroke, 0.10));
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, hazeTop, cw, 260);
+      drawRidge(w, w.ridges[1], cw, ch, nearCol, 0.24);
 
       // 3. Orbital Escape Line
       const orbitScreenY = toScreenY(ORBIT_Y);
       if (orbitScreenY > 56 && orbitScreenY < ch) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+        const pulse = 0.25 + 0.15 * Math.sin(w.time * 3);
+        ctx.strokeStyle = `rgba(34, 211, 238, ${pulse + 0.1})`;
         ctx.setLineDash([8, 8]);
+        ctx.lineDashOffset = -w.time * 20;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(0, orbitScreenY);
         ctx.lineTo(cw, orbitScreenY);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(34, 211, 238, 0.7)';
+        const band = ctx.createLinearGradient(0, orbitScreenY - 30, 0, orbitScreenY);
+        band.addColorStop(0, 'rgba(34, 211, 238, 0)');
+        band.addColorStop(1, `rgba(34, 211, 238, ${pulse * 0.25})`);
+        ctx.fillStyle = band;
+        ctx.fillRect(0, orbitScreenY - 30, cw, 30);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.75)';
         ctx.font = '10px "Share Tech Mono", monospace';
         ctx.fillText('▲ ORBITAL ESCAPE LINE — CLIMB ABOVE TO DOCK WITH CORIOLIS STATION ▲', 14, orbitScreenY - 6);
         ctx.restore();
       }
 
-      // 4. Planetary Terrain Polygon
-      ctx.save();
-      ctx.beginPath();
+      // 4. Planetary terrain: shaded rock, strata, glowing ridge
       const startSeg = Math.floor(w.cameraX / SEG_WIDTH) - 1;
       const segsOnScreen = Math.ceil(cw / SEG_WIDTH) + 3;
-      let firstX = 0;
+      const surf = [];
+      let topY = ch;
       for (let s = 0; s <= segsOnScreen; s++) {
         const idx = ((startSeg + s) % TERRAIN_SEGMENTS + TERRAIN_SEGMENTS) % TERRAIN_SEGMENTS;
         const sx = (startSeg + s) * SEG_WIDTH - w.cameraX;
         const sy = toScreenY(w.heights[idx]);
-        if (s === 0) {
-          firstX = sx;
-          ctx.moveTo(sx, sy);
-        } else {
-          ctx.lineTo(sx, sy);
-        }
+        surf.push(sx, sy);
+        if (sy < topY) topY = sy;
       }
-      ctx.lineTo(firstX + segsOnScreen * SEG_WIDTH + SEG_WIDTH, ch + 40);
-      ctx.lineTo(firstX, ch + 40);
+      const tracePath = (dy) => {
+        ctx.beginPath();
+        ctx.moveTo(surf[0], surf[1] + dy);
+        for (let i = 2; i < surf.length; i += 2) ctx.lineTo(surf[i], surf[i + 1] + dy);
+      };
+
+      tracePath(0);
+      ctx.lineTo(surf[surf.length - 2], ch + 40);
+      ctx.lineTo(surf[0], ch + 40);
       ctx.closePath();
-      ctx.fillStyle = w.sys.groundColor;
+      const rockGrad = ctx.createLinearGradient(0, topY, 0, ch + 40);
+      rockGrad.addColorStop(0, mixHex(w.sys.groundColor, w.sys.surfaceStroke, 0.18));
+      rockGrad.addColorStop(0.35, w.sys.groundColor);
+      rockGrad.addColorStop(1, mixHex(w.sys.groundColor, '#000000', 0.75));
+      ctx.fillStyle = rockGrad;
       ctx.fill();
 
-      // Glowing surface ridge
-      ctx.beginPath();
-      for (let s = 0; s <= segsOnScreen; s++) {
-        const idx = ((startSeg + s) % TERRAIN_SEGMENTS + TERRAIN_SEGMENTS) % TERRAIN_SEGMENTS;
-        const sx = (startSeg + s) * SEG_WIDTH - w.cameraX;
-        const sy = toScreenY(w.heights[idx]);
-        if (s === 0) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
+      ctx.save();
+      ctx.lineWidth = 1;
+      for (const [dy, a] of [[16, 0.16], [38, 0.10], [70, 0.06]]) {
+        ctx.strokeStyle = rgba(w.sys.surfaceStroke, a);
+        tracePath(dy);
+        ctx.stroke();
       }
-      ctx.strokeStyle = w.sys.surfaceStroke;
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
       ctx.restore();
 
-      // 5. Distress Outposts (Pulsing Emerald Landing Pads)
+      // surface rocks and glowing crystals
+      for (const rk of w.rocks) {
+        const sx = toScreenX(rk.x);
+        if (sx < -10 || sx > cw + 10) continue;
+        const sy = toScreenY(getTerrainHeight(w, rk.x));
+        if (rk.crystal) {
+          ctx.fillStyle = rgba(w.sys.surfaceStroke, 0.75);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy + 1);
+          ctx.lineTo(sx + rk.tilt * 6 - 1.5, sy - rk.size * 1.6);
+          ctx.lineTo(sx + 2, sy + 1);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 1, rk.size, rk.size * 0.55, rk.tilt, Math.PI, 0);
+          ctx.fill();
+        }
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgba(w.sys.surfaceStroke, 0.22);
+      ctx.lineWidth = 7;
+      ctx.lineJoin = 'round';
+      tracePath(0);
+      ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = w.sys.surfaceStroke;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      tracePath(0);
+      ctx.stroke();
+
+      // crystal glow (additive)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const rk of w.rocks) {
+        if (!rk.crystal) continue;
+        const sx = toScreenX(rk.x);
+        if (sx < -20 || sx > cw + 20) continue;
+        const sy = toScreenY(getTerrainHeight(w, rk.x));
+        drawGlow(sx, sy - rk.size, 10 + Math.sin(w.time * 2 + rk.x) * 2, w.sys.surfaceStroke, 0.35);
+      }
+      ctx.restore();
+
+      // 5. Distress Outposts: lit landing pads with a beacon mast
       for (const op of w.outposts) {
         const sx = toScreenX(op.x);
         const sy = toScreenY(op.y);
         if (sx < -80 || sx > cw + 80) continue;
 
         ctx.save();
-        ctx.fillStyle = '#065f46';
-        ctx.fillRect(sx - 44, sy - 3, 88, 6);
+        const padGrad = ctx.createLinearGradient(0, sy - 4, 0, sy + 5);
+        padGrad.addColorStop(0, '#0f766e');
+        padGrad.addColorStop(1, '#022c22');
+        ctx.fillStyle = padGrad;
+        ctx.fillRect(sx - 44, sy - 3, 88, 7);
         ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(sx - 44, sy - 3, 88, 6);
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(sx - 44, sy - 3, 88, 7);
+        ctx.fillStyle = 'rgba(167, 243, 208, 0.5)';
+        ctx.font = 'bold 7px "Share Tech Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('H', sx, sy + 3);
+        ctx.textAlign = 'left';
 
-        // Pulsing beacon mast
         ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(sx - 38, sy - 3);
         ctx.lineTo(sx - 38, sy - 24);
+        ctx.moveTo(sx - 41, sy - 3);
+        ctx.lineTo(sx - 38, sy - 14);
+        ctx.lineTo(sx - 35, sy - 3);
         ctx.stroke();
 
-        const pulse = (w.time * 2.2) % 1;
+        ctx.globalCompositeOperation = 'lighter';
+        // running lights chase along the pad edge
+        for (let k = 0; k < 6; k++) {
+          const on = Math.floor(w.time * 6) % 6 === k;
+          drawGlow(sx - 40 + k * 16, sy - 3, on ? 9 : 4, '#34d399', on ? 0.9 : 0.35);
+        }
+        const pulse = (w.time * 1.2) % 1;
+        drawGlow(sx - 38, sy - 24, 14 + pulse * 6, '#34d399', 0.8);
         ctx.strokeStyle = `rgba(52, 211, 153, ${1 - pulse})`;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(sx - 38, sy - 24, 3 + pulse * 18, 0, Math.PI * 2);
+        ctx.arc(sx - 38, sy - 24, 3 + pulse * 22, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = '#34d399';
-        ctx.beginPath();
-        ctx.arc(sx - 38, sy - 24, 3, 0, Math.PI * 2);
-        ctx.fill();
         ctx.restore();
       }
 
-      // 6. Oid Factories
+      // 6. Oid Factories: shaded block, chimney, lit windows, antenna light; wrecks burn
       for (const fac of w.factories) {
         const sx = toScreenX(fac.x);
         const sy = toScreenY(fac.y);
-        if (sx < -60 || sx > cw + 60) continue;
+        if (sx < -70 || sx > cw + 70) continue;
+        const L = sx - fac.w / 2;
 
         ctx.save();
         if (fac.destroyed) {
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(sx - fac.w / 2, sy - 8, fac.w, 8);
+          ctx.fillStyle = '#111827';
+          ctx.beginPath();
+          ctx.moveTo(L, sy);
+          ctx.lineTo(L + 6, sy - 10);
+          ctx.lineTo(L + 16, sy - 6);
+          ctx.lineTo(L + 24, sy - 16);
+          ctx.lineTo(L + 34, sy - 7);
+          ctx.lineTo(L + 44, sy - 12);
+          ctx.lineTo(L + fac.w, sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#374151';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let k = 0; k < 3; k++) {
+            const flick = 0.5 + 0.5 * Math.sin(w.time * (9 + k * 3) + k * 2);
+            drawGlow(L + 14 + k * 15, sy - 8, 16 + flick * 10, '#f97316', 0.75 + flick * 0.25);
+            drawGlow(L + 14 + k * 15, sy - 6, 6 + flick * 3, '#fde68a', 0.9);
+          }
         } else {
-          ctx.fillStyle = fac.hitFlash > 0 ? '#ffffff' : '#334155';
+          const top = sy - fac.h;
+          // chimney
+          ctx.fillStyle = '#1f2937';
+          ctx.fillRect(sx + fac.w * 0.3 - 4, top - 16, 8, 16);
+          // body
+          const body = ctx.createLinearGradient(L, 0, L + fac.w, 0);
+          body.addColorStop(0, fac.hitFlash > 0 ? '#ffffff' : '#475569');
+          body.addColorStop(1, fac.hitFlash > 0 ? '#e2e8f0' : '#1e293b');
+          ctx.fillStyle = body;
+          ctx.fillRect(L, top, fac.w, fac.h);
+          // saw-tooth roof
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.moveTo(L, top);
+          for (let k = 0; k < 4; k++) {
+            ctx.lineTo(L + k * fac.w / 4, top - 7);
+            ctx.lineTo(L + (k + 1) * fac.w / 4, top);
+          }
+          ctx.closePath();
+          ctx.fill();
           ctx.strokeStyle = '#fbbf24';
-          ctx.lineWidth = 2;
-          ctx.fillRect(sx - fac.w / 2, sy - fac.h, fac.w, fac.h);
-          ctx.strokeRect(sx - fac.w / 2, sy - fac.h, fac.w, fac.h);
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(L, top, fac.w, fac.h);
+          // hazard stripe along the base
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.55)';
+          for (let k = 0; k < fac.w; k += 8) ctx.fillRect(L + k, sy - 4, 4, 4);
 
-          // Glowing Oid containment windows
-          ctx.fillStyle = '#34d399';
+          // windows with Oids behind the glass
+          ctx.globalCompositeOperation = 'lighter';
           for (let k = -1; k <= 1; k++) {
-            ctx.fillRect(sx + k * 14 - 4, sy - 20, 8, 10);
+            const wx = sx + k * 14;
+            drawGlow(wx, sy - 15, 11, '#34d399', 0.35);
+          }
+          ctx.globalCompositeOperation = 'source-over';
+          for (let k = -1; k <= 1; k++) {
+            const wx = sx + k * 14;
+            ctx.fillStyle = '#34d399';
+            ctx.fillRect(wx - 4, sy - 20, 8, 10);
+            ctx.fillStyle = '#064e3b';
+            ctx.fillRect(wx - 0.6, sy - 17, 1.2, 5);
+            ctx.beginPath();
+            ctx.arc(wx, sy - 18, 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // antenna + blinking light
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(L + 8, top - 4);
+          ctx.lineTo(L + 8, top - 18);
+          ctx.stroke();
+          if (Math.floor(w.time * 2 + fac.x) % 2 === 0) {
+            ctx.globalCompositeOperation = 'lighter';
+            drawGlow(L + 8, top - 18, 7, '#f43f5e', 0.9);
+            ctx.globalCompositeOperation = 'source-over';
           }
 
-          // Health bar if damaged
           if (fac.hp < fac.maxHp) {
             ctx.fillStyle = '#0f172a';
-            ctx.fillRect(sx - 22, sy - fac.h - 9, 44, 4);
+            ctx.fillRect(sx - 22, top - 15, 44, 4);
             ctx.fillStyle = '#fbbf24';
-            ctx.fillRect(sx - 22, sy - fac.h - 9, 44 * (fac.hp / fac.maxHp), 4);
+            ctx.fillRect(sx - 22, top - 15, 44 * (fac.hp / fac.maxHp), 4);
           }
         }
         ctx.restore();
       }
 
-      // 7. Surface Turrets
+      // 7. Surface Turrets (charge glow grows before each shot)
       for (const t of w.turrets) {
         if (t.destroyed) continue;
         const sx = toScreenX(t.x);
@@ -1764,9 +2211,11 @@
         if (sx < -40 || sx > cw + 40) continue;
 
         ctx.save();
-        // Telegraphed warning laser
+        const tipX = sx + Math.cos(t.aimAngle) * 16;
+        const tipY = sy - 8 + Math.sin(t.aimAngle) * 16;
         if (t.charge > 0 && !dip.truce) {
-          ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+          const k = 1 - t.charge / 0.75;
+          ctx.strokeStyle = `rgba(244, 63, 94, ${0.35 + k * 0.5})`;
           ctx.setLineDash([4, 4]);
           ctx.lineWidth = 1.4;
           ctx.beginPath();
@@ -1774,38 +2223,54 @@
           ctx.lineTo(sx + Math.cos(t.aimAngle) * 240, sy - 10 + Math.sin(t.aimAngle) * 240);
           ctx.stroke();
           ctx.setLineDash([]);
+          ctx.globalCompositeOperation = 'lighter';
+          drawGlow(tipX, tipY, 6 + k * 16, '#f43f5e', 0.5 + k * 0.5);
+          ctx.globalCompositeOperation = 'source-over';
         }
 
-        ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : (dip.truce ? '#0e7490' : '#4c0519');
+        // base plinth
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(sx - 14, sy - 3, 28, 4);
+        const dome = ctx.createRadialGradient(sx - 4, sy - 8, 1, sx, sy, 13);
+        dome.addColorStop(0, t.hitFlash > 0 ? '#ffffff' : (dip.truce ? '#67e8f9' : '#fb7185'));
+        dome.addColorStop(1, t.hitFlash > 0 ? '#ffffff' : (dip.truce ? '#0e7490' : '#4c0519'));
+        ctx.fillStyle = dome;
         ctx.strokeStyle = dip.truce ? '#22d3ee' : '#f43f5e';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(sx, sy, 11, Math.PI, 0);
+        ctx.arc(sx, sy - 2, 11, Math.PI, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Barrel
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(sx, sy - 8);
-        ctx.lineTo(sx + Math.cos(t.aimAngle) * 16, sy - 8 + Math.sin(t.aimAngle) * 16);
+        ctx.lineTo(tipX, tipY);
         ctx.stroke();
         ctx.restore();
       }
 
-      // 8. Alien Attackers (Classic Defender-Lander / Elite Thargoid Wireframe Interceptors)
+      // 8. Alien Attackers: glowing hull, pulsing core
       for (const r of w.raiders) {
         const sx = toScreenX(r.x);
         const sy = toScreenY(r.y);
         if (sx < -45 || sx > cw + 45) continue;
 
         ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        drawGlow(sx, sy, 30, '#f43f5e', 0.35);
+        ctx.globalCompositeOperation = 'source-over';
         ctx.translate(sx, sy);
         ctx.rotate(r.angle * 0.35);
 
-        ctx.fillStyle = r.hitFlash > 0 ? '#ffffff' : 'rgba(244, 63, 94, 0.28)';
+        const hull = ctx.createLinearGradient(0, -12, 0, 12);
+        hull.addColorStop(0, r.hitFlash > 0 ? '#ffffff' : 'rgba(251, 113, 133, 0.55)');
+        hull.addColorStop(1, r.hitFlash > 0 ? '#ffffff' : 'rgba(76, 5, 25, 0.8)');
+        ctx.fillStyle = hull;
         ctx.strokeStyle = '#fb7185';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(18, 0);
         ctx.lineTo(6, -10);
@@ -1816,11 +2281,23 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(6, -10);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(6, 10);
+        ctx.moveTo(-10, -12);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(-10, 12);
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
 
         const pulse = 3 + Math.sin(w.time * 10 + r.x) * 1.2;
-        ctx.fillStyle = r.hitFlash > 0 ? '#ffffff' : '#fde047';
+        ctx.globalCompositeOperation = 'lighter';
+        drawGlow(0, 0, pulse * 4, '#fde047', 0.9);
+        ctx.fillStyle = r.hitFlash > 0 ? '#ffffff' : '#fef9c3';
         ctx.beginPath();
-        ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+        ctx.arc(0, 0, pulse * 0.7, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -1836,32 +2313,34 @@
         const armWave = Math.sin(oid.waveTimer * 7) * 5;
 
         ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        drawGlow(sx, sy - 8, 12, '#4ade80', 0.25);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 5, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.strokeStyle = '#4ade80';
         ctx.fillStyle = '#4ade80';
         ctx.lineWidth = 1.8;
-
-        // Head
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.arc(sx, sy - 14, 2.8, 0, Math.PI * 2);
         ctx.fill();
-
-        // Torso
         ctx.beginPath();
         ctx.moveTo(sx, sy - 11);
         ctx.lineTo(sx, sy - 5);
-        // Legs
         ctx.moveTo(sx, sy - 5);
         ctx.lineTo(sx - legSwing, sy);
         ctx.moveTo(sx, sy - 5);
         ctx.lineTo(sx + legSwing, sy);
-        // Waving arms
         ctx.moveTo(sx, sy - 9);
         ctx.lineTo(sx - 5, sy - 11 - Math.abs(armWave) * 0.6);
         ctx.moveTo(sx, sy - 9);
         ctx.lineTo(sx + 5, sy - 11 - Math.abs(armWave) * 0.6);
         ctx.stroke();
 
-        // "HELP!" callout when ship flies overhead
         if (Math.abs(deltaX(oid.x, ship.x)) < 180 && !running && Math.sin(oid.waveTimer * 2.5) > 0.25) {
           ctx.fillStyle = '#bbf7d0';
           ctx.font = 'bold 9px "Share Tech Mono", monospace';
@@ -1872,105 +2351,255 @@
         ctx.restore();
       }
 
-      // 10. Salvage Crates
+      // 10. Salvage Crates: spinning, glowing
       for (const s of w.salvage) {
         const sx = toScreenX(s.x);
         const sy = toScreenY(s.y);
         if (sx < -20 || sx > cw + 20) continue;
         ctx.save();
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+        ctx.globalCompositeOperation = 'lighter';
+        drawGlow(sx, sy, 18 + Math.sin(w.time * 5) * 4, '#fbbf24', 0.45);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.translate(sx, sy);
+        ctx.rotate(w.time * 1.5);
+        ctx.fillStyle = 'rgba(120, 53, 15, 0.85)';
         ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 1.6;
-        ctx.fillRect(sx - 6, sy - 6, 12, 12);
-        ctx.strokeRect(sx - 6, sy - 6, 12, 12);
+        ctx.fillRect(-6, -6, 12, 12);
+        ctx.strokeRect(-6, -6, 12, 12);
+        ctx.beginPath();
+        ctx.moveTo(-6, -6); ctx.lineTo(6, 6);
+        ctx.moveTo(6, -6); ctx.lineTo(-6, 6);
+        ctx.lineWidth = 1;
+        ctx.stroke();
         ctx.restore();
       }
 
-      // 11. Bullets
-      for (const b of w.bullets) {
-        const sx = toScreenX(b.x);
-        const sy = toScreenY(b.y);
-        if (sx < -20 || sx > cw + 20) continue;
-        ctx.save();
-        ctx.strokeStyle = b.friendly ? '#38bdf8' : '#fb7185';
-        ctx.lineWidth = b.friendly ? 2.6 : 2.2;
+      // 11. Smoke (normal blending, behind the glowing things)
+      for (const p of w.particles) {
+        if (!p.smoke) continue;
+        const sx = toScreenX(p.x);
+        if (sx < -30 || sx > cw + 30) continue;
+        const a = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = rgba(p.color, 0.35 * a);
         ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx - b.vx * 0.025, sy - b.vy * 0.025);
-        ctx.stroke();
-        ctx.restore();
+        ctx.arc(sx, toScreenY(p.y), p.size, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       // 12. Player Cobra Mk-III Lander
       if (!ship.dead) {
         const sx = toScreenX(ship.x);
         const sy = toScreenY(ship.y);
+        const groundY = getTerrainHeight(w, ship.x);
+        const alt = groundY - ship.y - 12;
+
+        // ground shadow, sharper and darker as the ship gets lower
+        if (alt < 260) {
+          const k = 1 - Math.max(0, alt) / 260;
+          ctx.fillStyle = `rgba(0, 0, 0, ${0.45 * k})`;
+          ctx.beginPath();
+          ctx.ellipse(sx, toScreenY(groundY) + 1, 8 + 10 * (1 - k) + 6, 2.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (input.thrust && ship.fuel > 0 && alt < 140) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          drawGlow(sx, toScreenY(groundY), 46 * (1 - alt / 160), '#f59e0b', 0.5 * (1 - alt / 140));
+          ctx.restore();
+        }
 
         ctx.save();
         ctx.translate(sx, sy);
 
-        // Shield Bubble
         if (ship.shieldActive) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          drawGlow(0, 0, 34, '#34d399', 0.35);
+          ctx.restore();
           ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
-          ctx.fillStyle = 'rgba(52, 211, 153, 0.14)';
-          ctx.lineWidth = 2;
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.10)';
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.arc(0, 0, 21, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
+          ctx.save();
+          ctx.rotate(w.time * 2);
+          ctx.setLineDash([5, 7]);
+          ctx.strokeStyle = 'rgba(167, 243, 208, 0.7)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 24, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         }
 
         ctx.rotate(ship.angle + Math.PI / 2);
 
-        // Wireframe Cobra hull
-        const blink = ship.invulnTimer > 0 && Math.floor(w.time * 16) % 2 === 0;
-        ctx.fillStyle = blink ? '#ffffff' : 'rgba(34, 211, 238, 0.22)';
-        ctx.strokeStyle = blink ? '#ffffff' : '#22d3ee';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, -15);
-        ctx.lineTo(13, 10);
-        ctx.lineTo(0, 5);
-        ctx.lineTo(-13, 10);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        // engine flame
+        if (input.thrust && ship.fuel > 0) {
+          const len = 14 + Math.random() * 10;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          drawGlow(0, 12, 22, '#f59e0b', 0.6);
+          const flame = ctx.createLinearGradient(0, 6, 0, 8 + len);
+          flame.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+          flame.addColorStop(0.3, 'rgba(56, 189, 248, 0.85)');
+          flame.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = flame;
+          ctx.beginPath();
+          ctx.moveTo(-5, 7);
+          ctx.quadraticCurveTo(0, 8 + len * 1.2, 5, 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
 
-        // Cockpit dot
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(0, -2, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        const blink = ship.invulnTimer > 0 && Math.floor(w.time * 16) % 2 === 0;
+        const hullPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(0, -16);
+          ctx.lineTo(7, -4);
+          ctx.lineTo(15, 9);
+          ctx.lineTo(5, 7);
+          ctx.lineTo(0, 9);
+          ctx.lineTo(-5, 7);
+          ctx.lineTo(-15, 9);
+          ctx.lineTo(-7, -4);
+          ctx.closePath();
+        };
+        // outer glow pass
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.25)';
+        ctx.lineWidth = 6;
+        ctx.lineJoin = 'round';
+        hullPath();
+        ctx.stroke();
         ctx.restore();
 
-        // Built-in Landing Computer Readout when within 155m of ground
-        const alt = getTerrainHeight(w, ship.x) - ship.y - 12;
+        const hullGrad = ctx.createLinearGradient(-15, -16, 15, 10);
+        hullGrad.addColorStop(0, blink ? '#ffffff' : 'rgba(165, 243, 252, 0.55)');
+        hullGrad.addColorStop(1, blink ? '#ffffff' : 'rgba(8, 51, 68, 0.75)');
+        ctx.fillStyle = hullGrad;
+        ctx.strokeStyle = blink ? '#ffffff' : '#22d3ee';
+        ctx.lineWidth = 1.8;
+        ctx.lineJoin = 'round';
+        hullPath();
+        ctx.fill();
+        ctx.stroke();
+        // panel lines
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-7, -4); ctx.lineTo(7, -4);
+        ctx.moveTo(0, -16); ctx.lineTo(0, 9);
+        ctx.stroke();
+
+        ctx.globalCompositeOperation = 'lighter';
+        drawGlow(0, -3, 7, '#fbbf24', 0.9);
+        const nav = Math.floor(w.time * 3) % 2 === 0;
+        if (nav) {
+          drawGlow(-15, 9, 6, '#f43f5e', 0.9);
+          drawGlow(15, 9, 6, '#34d399', 0.9);
+        }
+        ctx.restore();
+
+        // Landing computer readout when within 155m of ground
         if (alt < 155 && !ship.landed) {
           const slope = getTerrainSlope(w, ship.x);
           const uprightErr = Math.abs(Math.atan2(Math.sin(ship.angle + Math.PI / 2), Math.cos(ship.angle + Math.PI / 2)));
           const speed = Math.hypot(ship.vx, ship.vy);
-          let status = 'LANDING OK';
+          let status = '✔ LANDING OK';
           let col = '#34d399';
-          if (slope >= 0.35) { status = 'UNEVEN TERRAIN'; col = '#fbbf24'; }
-          else if (uprightErr >= 0.55) { status = 'LEVEL SHIP'; col = '#fbbf24'; }
-          else if (speed >= 105 && !ship.shieldActive) { status = 'SLOW DOWN'; col = '#fb7185'; }
+          if (slope >= 0.35) { status = '✖ UNEVEN TERRAIN'; col = '#fbbf24'; }
+          else if (uprightErr >= 0.55) { status = '✖ LEVEL SHIP'; col = '#fbbf24'; }
+          else if (speed >= 105 && !ship.shieldActive) { status = '✖ SLOW DOWN'; col = '#fb7185'; }
 
-          ctx.fillStyle = col;
           ctx.font = 'bold 10px "Share Tech Mono", monospace';
-          ctx.fillText(`ALT ${Math.max(0, Math.round(alt))}M • ${status}`, sx + 22, sy - 6);
+          const label = `ALT ${Math.max(0, Math.round(alt))}M • ${status}`;
+          const tw = ctx.measureText(label).width;
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.6)';
+          ctx.fillRect(sx + 18, sy - 17, tw + 8, 15);
+          ctx.fillStyle = col;
+          ctx.fillText(label, sx + 22, sy - 6);
         }
       }
 
-      // 13. Particles
-      for (const p of w.particles) {
-        const sx = toScreenX(p.x);
-        const sy = toScreenY(p.y);
+      // 13. Glowing effects: bullets, sparks, shockwaves, flashes (additive light)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of w.bullets) {
+        const sx = toScreenX(b.x);
+        const sy = toScreenY(b.y);
         if (sx < -20 || sx > cw + 20) continue;
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(sx - p.size / 2, sy - p.size / 2, p.size, p.size);
+        const col = b.friendly ? '#38bdf8' : '#fb7185';
+        drawGlow(sx, sy, 12, col, 0.8);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - b.vx * 0.03, sy - b.vy * 0.03);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - b.vx * 0.015, sy - b.vy * 0.015);
+        ctx.stroke();
       }
+
+      for (const p of w.particles) {
+        if (p.smoke) continue;
+        const sx = toScreenX(p.x);
+        if (sx < -20 || sx > cw + 20) continue;
+        const sy = toScreenY(p.y);
+        const a = Math.max(0, p.life / p.maxLife);
+        if (p.debris) {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = rgba(p.color, Math.min(1, a * 1.5));
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(p.spin * p.life);
+          ctx.fillRect(-p.size, -p.size * 0.4, p.size * 2, p.size * 0.8);
+          ctx.restore();
+          ctx.globalCompositeOperation = 'lighter';
+        } else {
+          drawGlow(sx, sy, p.size * 2.6, p.color, a);
+        }
+      }
+
+      for (const sw of w.shockwaves) {
+        const sx = toScreenX(sw.x);
+        const a = Math.max(0, sw.life / sw.maxLife);
+        ctx.strokeStyle = rgba(sw.color, a * 0.8);
+        ctx.lineWidth = 1 + a * 4;
+        ctx.beginPath();
+        ctx.arc(sx, toScreenY(sw.y), sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const f of w.flashes) {
+        const a = Math.max(0, f.life / f.maxLife);
+        drawGlow(toScreenX(f.x), toScreenY(f.y), f.r, '#fff7ed', a * 0.9);
+        drawGlow(toScreenX(f.x), toScreenY(f.y), f.r * 1.6, f.color, a * 0.6);
+      }
+      ctx.restore();
       ctx.globalAlpha = 1;
+
+      ctx.restore(); // end of screen shake
+
+      // Vignette, plus a red edge flash when the hull takes a hit
+      ctx.fillStyle = getVignette(cw, ch);
+      ctx.fillRect(0, 0, cw, ch);
+      if (w.hurt > 0) {
+        const hg = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.3, cw / 2, ch / 2, Math.max(cw, ch) * 0.7);
+        hg.addColorStop(0, 'rgba(244, 63, 94, 0)');
+        hg.addColorStop(1, `rgba(244, 63, 94, ${0.45 * w.hurt})`);
+        ctx.fillStyle = hg;
+        ctx.fillRect(0, 0, cw, ch);
+      }
 
       // 14. Top Defender-Style Panoramic HUD
       renderFlightHUD(cw, ch, w);
@@ -1997,6 +2626,34 @@
       drawBar(8, 8,  barW, 10, state.hull / state.maxHull, '#f43f5e', 'HULL');
       drawBar(8, 24, barW, 10, ship.energy / ship.maxEnergy, '#34d399', 'SHLD');
       drawBar(8, 40, barW, 10, ship.fuel / ship.maxFuel, '#fbbf24', 'FUEL');
+
+      // Low fuel: flashing frame on the bar + a plate under the HUD with seconds of thrust left.
+      // Words and the ⚠ sign carry the meaning, not colour alone.
+      if (w.fuelWarn > 0 && !ship.dead) {
+        const flash = Math.floor(w.time * (w.fuelWarn >= 2 ? 6 : 3)) % 2 === 0;
+        if (flash) {
+          ctx.strokeStyle = w.fuelWarn >= 2 ? '#fb7185' : '#fbbf24';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(8 + 34 - 2, 40 - 2, barW + 4, 14);
+        }
+        const secs = ship.fuel / 2.6;
+        const msg = w.fuelWarn === 3 ? '⚠ OUT OF FUEL — PRESS EMERGENCY ABORT'
+          : w.fuelWarn === 2 ? `⚠ FUEL CRITICAL — ${Math.ceil(secs)} S OF THRUST — CLIMB TO ORBIT`
+          : `⚠ LOW FUEL — ${Math.ceil(secs)} S OF THRUST LEFT`;
+        ctx.font = 'bold 12px "Orbitron", sans-serif';
+        const tw = ctx.measureText(msg).width;
+        const py = w.orbitProgress > 0.05 ? 96 : 68;
+        const bx = (cw - tw) / 2 - 12;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+        ctx.fillRect(bx, py, tw + 24, 24);
+        ctx.strokeStyle = w.fuelWarn >= 2 ? '#fb7185' : '#fbbf24';
+        ctx.lineWidth = flash || w.fuelWarn === 1 ? 2 : 1;
+        ctx.strokeRect(bx, py, tw + 24, 24);
+        ctx.fillStyle = w.fuelWarn >= 2 ? (flash ? '#ffffff' : '#fda4af') : '#fde68a';
+        ctx.textAlign = 'center';
+        ctx.fillText(msg, cw / 2, py + 16);
+        ctx.textAlign = 'left';
+      }
 
       // Center Long Defender-Style Wrap-Around Panoramic Scanner
       const leftReserve = barW + 50;
