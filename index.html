@@ -518,7 +518,44 @@
     const SoundFX = (() => {
       let enabled = true;
       let initialized = false;
-      let laserSynth, boomSynth, chirpSynth, dockSynth, thrustNoise, thrustGain;
+      let laserSynth, enemySynth, boomSynth, thumpSynth, chirpSynth, uiSynth, chargeSynth, metalSynth,
+          dockSynth, sweepNoise, sweepFilter, thrustGain, shieldGain, windGain, windFilter, droneGain;
+      let thrustOn = false, shieldOn = false, ambient = null;
+      let thrustLayer, shieldLayer, windLayer, droneLayer;
+
+      // Fade a layer in (starting its sources) or out (stopping them once silent).
+      function fadeLayer(layer, level, time) {
+        if (!layer) return;
+        clearTimeout(layer.timer);
+        if (level > 0) {
+          if (!layer.running) { layer.parts.forEach(p => p.start()); layer.running = true; }
+          layer.gain.gain.rampTo(level, time);
+        } else if (layer.running) {
+          layer.gain.gain.rampTo(0, time);
+          layer.timer = setTimeout(() => {
+            try { layer.parts.forEach(p => p.stop()); } catch (e) {}
+            layer.running = false;
+          }, time * 1000 + 300);
+        }
+      }
+      let lastClank = 0, lastCharge = 0, lastEnemy = 0;
+
+      // Each new note must start after the previous one on the same synth.
+      const at = (o = 0) => Tone.now() + 0.01 + o;
+      // A synth that plays one note at a time can't start two notes at the same moment,
+      // so each one books a time slot: start time, plus how long its phrase lasts.
+      const lastStart = new Map();
+      function slot(syn, span = 0, o = 0) {
+        let t = at(o);
+        const l = lastStart.get(syn) || 0;
+        if (t <= l) t = l + 0.006;
+        lastStart.set(syn, t + span);
+        return t;
+      }
+      const safe = (fn) => (...a) => {
+        if (!enabled || !initialized) return;
+        try { fn(...a); } catch (e) { if (window.SFX_DEBUG) console.warn('SFX', e); }
+      };
 
       function init() {
         if (initialized) return;
@@ -526,140 +563,307 @@
           if (typeof Tone === 'undefined') return;
           Tone.start();
 
-          laserSynth = new Tone.Synth({
-            oscillator: { type: 'sawtooth' },
-            envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }
-          }).toDestination();
+          laserSynth = new Tone.Synth({ oscillator: { type: 'sawtooth' },
+            envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 } }).toDestination();
           laserSynth.volume.value = -14;
 
-          boomSynth = new Tone.NoiseSynth({
-            noise: { type: 'brown' },
-            envelope: { attack: 0.005, decay: 0.35, sustain: 0, release: 0.1 }
-          }).toDestination();
+          // enemy bolts: lower, buzzier, so you can hear what is shooting at you
+          enemySynth = new Tone.Synth({ oscillator: { type: 'square' },
+            envelope: { attack: 0.004, decay: 0.16, sustain: 0, release: 0.05 } }).toDestination();
+          enemySynth.volume.value = -20;
+
+          boomSynth = new Tone.NoiseSynth({ noise: { type: 'brown' },
+            envelope: { attack: 0.005, decay: 0.35, sustain: 0, release: 0.1 } }).toDestination();
           boomSynth.volume.value = -8;
 
-          chirpSynth = new Tone.Synth({
-            oscillator: { type: 'square' },
-            envelope: { attack: 0.005, decay: 0.08, sustain: 0.05, release: 0.08 }
-          }).toDestination();
+          thumpSynth = new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 5,
+            envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.2 } }).toDestination();
+          thumpSynth.volume.value = -8;
+
+          chirpSynth = new Tone.Synth({ oscillator: { type: 'square' },
+            envelope: { attack: 0.005, decay: 0.08, sustain: 0.05, release: 0.08 } }).toDestination();
           chirpSynth.volume.value = -14;
+
+          uiSynth = new Tone.Synth({ oscillator: { type: 'triangle' },
+            envelope: { attack: 0.002, decay: 0.06, sustain: 0, release: 0.05 } }).toDestination();
+          uiSynth.volume.value = -16;
+
+          chargeSynth = new Tone.Synth({ oscillator: { type: 'sine' },
+            envelope: { attack: 0.05, decay: 0.1, sustain: 0.8, release: 0.08 } }).toDestination();
+          chargeSynth.volume.value = -22;
+
+          metalSynth = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 0.08, release: 0.02 },
+            harmonicity: 5.1, modulationIndex: 16, resonance: 3000, octaves: 1.2 }).toDestination();
+          metalSynth.volume.value = -24;
 
           dockSynth = new Tone.PolySynth(Tone.Synth).toDestination();
           dockSynth.volume.value = -12;
+          dockSynth.maxPolyphony = 48;
 
+          // filtered noise for refuel / arrival whooshes
+          sweepFilter = new Tone.Filter(400, 'bandpass').toDestination();
+          sweepNoise = new Tone.NoiseSynth({ noise: { type: 'pink' },
+            envelope: { attack: 0.3, decay: 0.4, sustain: 0.3, release: 0.4 } }).connect(sweepFilter);
+          sweepNoise.volume.value = -6;
+
+          // continuous layers, faded in and out with gain
           thrustGain = new Tone.Gain(0).toDestination();
-          const filter = new Tone.Filter(260, 'lowpass').connect(thrustGain);
-          thrustNoise = new Tone.Noise('pink').connect(filter).start();
+          thrustLayer = { gain: thrustGain, parts: [new Tone.Noise('pink').connect(new Tone.Filter(260, 'lowpass').connect(thrustGain))] };
+
+          // these layers only run while you can hear them (see fadeLayer)
+          shieldGain = new Tone.Gain(0).toDestination();
+          const trem = new Tone.Tremolo(7, 0.6).connect(shieldGain);
+          shieldLayer = { gain: shieldGain, parts: [trem,
+            new Tone.Oscillator(118, 'triangle').connect(trem),
+            new Tone.Oscillator(121.5, 'triangle').connect(trem)] };
+
+          windGain = new Tone.Gain(0).toDestination();
+          windFilter = new Tone.AutoFilter({ frequency: 0.08, baseFrequency: 180, octaves: 2.5 }).connect(windGain);
+          windLayer = { gain: windGain, parts: [windFilter, new Tone.Noise('brown').connect(windFilter)] };
+
+          droneGain = new Tone.Gain(0).toDestination();
+          const droneLfo = new Tone.Tremolo(0.15, 0.5).connect(droneGain);
+          droneLayer = { gain: droneGain, parts: [droneLfo,
+            new Tone.Oscillator(55, 'sine').connect(droneLfo),
+            new Tone.Oscillator(82.4, 'sine').connect(droneLfo),
+            new Tone.Oscillator(110.3, 'triangle').connect(new Tone.Gain(0.25).connect(droneLfo))] };
 
           initialized = true;
+          applyAmbient();
         } catch (err) {
           console.warn('Audio init skipped:', err);
         }
       }
 
-      function playLaser() {
-        if (!enabled || !initialized) return;
-        try {
-          const now = Tone.now();
-          laserSynth.triggerAttackRelease('C6', '32n', now);
-          laserSynth.frequency.exponentialRampToValueAtTime(180, now + 0.08);
-        } catch (e) {}
-      }
+      // ---- weapons and impacts
+      const playLaser = safe(() => {
+        const now = slot(laserSynth);
+        laserSynth.triggerAttackRelease('C6', '32n', now);
+        laserSynth.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+      });
 
-      function playExplosion() {
-        if (!enabled || !initialized) return;
-        try {
-          boomSynth.triggerAttackRelease('8n');
-        } catch (e) {}
-      }
+      const playEnemyLaser = safe(() => {
+        if (performance.now() - lastEnemy < 70) return;
+        lastEnemy = performance.now();
+        const now = slot(enemySynth);
+        enemySynth.triggerAttackRelease('A4', '16n', now);
+        enemySynth.frequency.exponentialRampToValueAtTime(90, now + 0.14);
+      });
 
-      function playOidRescue() {
-        if (!enabled || !initialized) return;
-        try {
-          const now = Tone.now();
-          chirpSynth.triggerAttackRelease('E5', '32n', now);
-          chirpSynth.triggerAttackRelease('A5', '32n', now + 0.07);
-          chirpSynth.triggerAttackRelease('C6', '16n', now + 0.14);
-        } catch (e) {}
-      }
+      // size 1 = turret, ~1.3 alien, ~1.8 factory, 2.5 your ship
+      const playExplosion = safe((size = 1) => {
+        boomSynth.envelope.decay = 0.25 + size * 0.2;
+        boomSynth.triggerAttackRelease(0.2 + size * 0.15, slot(boomSynth));
+        thumpSynth.triggerAttackRelease(size >= 2 ? 'A0' : size >= 1.5 ? 'C1' : 'G1', '8n', slot(thumpSynth, 0, 0.005));
+      });
 
-      function playDock() {
-        if (!enabled || !initialized) return;
-        try {
-          const now = Tone.now();
-          dockSynth.triggerAttackRelease(['C4', 'E4', 'G4'], '8n', now);
-          dockSynth.triggerAttackRelease(['G4', 'B4', 'D5'], '4n', now + 0.16);
-        } catch (e) {}
-      }
+      const playArmorHit = safe(() => {
+        if (performance.now() - lastClank < 60) return;
+        lastClank = performance.now();
+        metalSynth.triggerAttackRelease('C5', '32n', slot(metalSynth));
+      });
 
-      function playWarning() {
-        if (!enabled || !initialized) return;
-        try {
-          const now = Tone.now();
-          chirpSynth.triggerAttackRelease('A4', '16n', now);
-          chirpSynth.triggerAttackRelease('A4', '16n', now + 0.18);
-        } catch (e) {}
-      }
+      const playHit = safe(() => {
+        chirpSynth.triggerAttackRelease('G2', '32n', slot(chirpSynth));
+        thumpSynth.triggerAttackRelease('E2', '16n', slot(thumpSynth, 0, 0.005));
+      });
 
-      function playHit() {
-        if (!enabled || !initialized) return;
-        try {
-          chirpSynth.triggerAttackRelease('G2', '32n');
-        } catch (e) {}
-      }
+      const playShieldZap = safe(() => {
+        const now = slot(chirpSynth);
+        chirpSynth.triggerAttackRelease('E6', '64n', now);
+        chirpSynth.frequency.exponentialRampToValueAtTime(400, now + 0.06);
+      });
 
-      function playAlienSpeak(baseFreq = 240, syllables = 5) {
-        if (!enabled || !initialized) return;
-        try {
-          const now = Tone.now();
-          const osc = new Tone.FMSynth({
-            harmonicity: 2.8,
-            modulationIndex: 9,
-            oscillator: { type: 'square' },
-            envelope: { attack: 0.008, decay: 0.07, sustain: 0.1, release: 0.04 }
-          }).toDestination();
-          osc.volume.value = -13;
+      const playTurretCharge = safe(() => {
+        if (performance.now() - lastCharge < 400) return;
+        lastCharge = performance.now();
+        const now = slot(chargeSynth, 0.72);
+        chargeSynth.triggerAttack(320, now);
+        chargeSynth.frequency.exponentialRampToValueAtTime(980, now + 0.7);
+        chargeSynth.triggerRelease(now + 0.72);
+      });
 
-          for (let i = 0; i < syllables; i++) {
-            const freq = baseFreq * (0.72 + Math.random() * 0.78);
-            osc.triggerAttackRelease(freq, '32n', now + i * 0.095);
-          }
-          setTimeout(() => { try { osc.dispose(); } catch (e) {} }, syllables * 120 + 400);
-        } catch (e) {}
-      }
+      // ---- flight events
+      const playTouchdown = safe(() => {
+        thumpSynth.triggerAttackRelease('C2', '16n', slot(thumpSynth));
+        metalSynth.triggerAttackRelease('G3', '64n', slot(metalSynth, 0, 0.04));
+      });
 
-      function playHyperspace() {
-        if (!enabled || !initialized) return;
-        try {
-          const now = Tone.now();
-          const sweep = new Tone.Oscillator({ type: 'sawtooth', frequency: 90 }).toDestination();
-          sweep.volume.value = -14;
-          sweep.start(now);
-          sweep.frequency.exponentialRampToValueAtTime(780, now + 1.1);
-          sweep.frequency.exponentialRampToValueAtTime(140, now + 2.7);
-          sweep.stop(now + 2.9);
+      const playOidRescue = safe(() => {
+        const now = slot(chirpSynth, 0.14);
+        chirpSynth.triggerAttackRelease('E5', '32n', now);
+        chirpSynth.triggerAttackRelease('A5', '32n', now + 0.07);
+        chirpSynth.triggerAttackRelease('C6', '16n', now + 0.14);
+      });
 
-          dockSynth.triggerAttackRelease(['D4', 'A4', 'F#5'], '2n', now + 0.35);
-          dockSynth.triggerAttackRelease(['E4', 'B4', 'G#5'], '2n', now + 1.35);
-          dockSynth.triggerAttackRelease(['C5', 'G5', 'C6'], '4n', now + 2.55);
-        } catch (e) {}
-      }
+      // freed Oids: a happy little rising arpeggio after the bang
+      const playCheer = safe(() => {
+        const now = slot(chirpSynth, 0.24, 0.35);
+        ['C5', 'E5', 'G5', 'C6', 'E6'].forEach((n, i) => chirpSynth.triggerAttackRelease(n, '32n', now + i * 0.06));
+      });
 
+      const playSalvage = safe(() => {
+        const now = slot(uiSynth, 0.08);
+        uiSynth.triggerAttackRelease('B5', '32n', now);
+        uiSynth.triggerAttackRelease('E6', '16n', now + 0.08);
+      });
+
+      const playOrbitTick = safe((step) => {
+        uiSynth.triggerAttackRelease(['C5', 'D5', 'E5', 'G5', 'C6'][Math.min(4, step)], '32n', slot(uiSynth));
+      });
+
+      const playDock = safe(() => {
+        const now = at();
+        dockSynth.triggerAttackRelease(['C4', 'E4', 'G4'], '8n', now);
+        dockSynth.triggerAttackRelease(['G4', 'B4', 'D5'], '4n', now + 0.16);
+      });
+
+      const playWarning = safe(() => {
+        const now = slot(chirpSynth, 0.18);
+        chirpSynth.triggerAttackRelease('A4', '16n', now);
+        chirpSynth.triggerAttackRelease('A4', '16n', now + 0.18);
+      });
+
+      // ---- station
+      const playClick = safe(() => { uiSynth.triggerAttackRelease('G5', '64n', slot(uiSynth)); });
+
+      const playCoin = safe((selling = false) => {
+        const now = slot(uiSynth, 0.05);
+        uiSynth.triggerAttackRelease(selling ? 'E6' : 'A5', '64n', now);
+        uiSynth.triggerAttackRelease(selling ? 'A6' : 'D6', '32n', now + 0.05);
+      });
+
+      const playError = safe(() => {
+        const now = slot(enemySynth, 0.12);
+        enemySynth.triggerAttackRelease('D3', '16n', now);
+        enemySynth.triggerAttackRelease('C#3', '8n', now + 0.12);
+      });
+
+      const playUpgrade = safe(() => {
+        const now = slot(uiSynth, 0.2);
+        ['C4', 'G4', 'C5', 'E5', 'G5'].forEach((n, i) => uiSynth.triggerAttackRelease(n, '32n', now + i * 0.05));
+        dockSynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '4n', now + 0.28);
+      });
+
+      const playRefuel = safe(() => {
+        const now = at();
+        sweepFilter.frequency.cancelScheduledValues(now);
+        sweepFilter.frequency.setValueAtTime(200, now);
+        sweepFilter.frequency.exponentialRampToValueAtTime(2400, now + 0.9);
+        sweepNoise.triggerAttackRelease(0.8, slot(sweepNoise));
+        uiSynth.triggerAttackRelease('C6', '16n', slot(uiSynth, 0, 1.0));
+      });
+
+      const playRepair = safe(() => {
+        const now = slot(metalSynth, 0.45);
+        for (let i = 0; i < 6; i++) metalSynth.triggerAttackRelease(i % 2 ? 'E4' : 'C4', '64n', now + i * 0.09);
+        uiSynth.triggerAttackRelease('G5', '16n', slot(uiSynth, 0, 0.6));
+      });
+
+      const playTreaty = safe(() => {
+        const now = at(0.6); // after the envoy finishes talking
+        dockSynth.triggerAttackRelease(['D4', 'F#4', 'A4'], '8n', now);
+        dockSynth.triggerAttackRelease(['E4', 'G#4', 'B4'], '8n', now + 0.18);
+        dockSynth.triggerAttackRelease(['A4', 'C#5', 'E5', 'A5'], '2n', now + 0.36);
+      });
+
+      const playRankUp = safe(() => {
+        const now = at(0.5);
+        ['G4', 'C5', 'E5', 'G5'].forEach((n, i) => dockSynth.triggerAttackRelease(n, '16n', now + i * 0.12));
+        dockSynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '1n', now + 0.5);
+      });
+
+      const playAlienSpeak = safe((baseFreq = 240, syllables = 5) => {
+        const now = at();
+        const osc = new Tone.FMSynth({
+          harmonicity: 2.8, modulationIndex: 9, oscillator: { type: 'square' },
+          envelope: { attack: 0.008, decay: 0.07, sustain: 0.1, release: 0.04 }
+        }).toDestination();
+        osc.volume.value = -13;
+        for (let i = 0; i < syllables; i++) {
+          osc.triggerAttackRelease(baseFreq * (0.72 + Math.random() * 0.78), '32n', now + i * 0.095);
+        }
+        setTimeout(() => { try { osc.dispose(); } catch (e) {} }, syllables * 120 + 400);
+      });
+
+      const playHyperspace = safe(() => {
+        const now = at();
+        const sweep = new Tone.Oscillator({ type: 'sawtooth', frequency: 90 }).toDestination();
+        sweep.volume.value = -14;
+        sweep.start(now);
+        sweep.frequency.exponentialRampToValueAtTime(780, now + 1.1);
+        sweep.frequency.exponentialRampToValueAtTime(140, now + 2.7);
+        sweep.stop(now + 2.9);
+        setTimeout(() => { try { sweep.dispose(); } catch (e) {} }, 3500);
+        dockSynth.triggerAttackRelease(['D4', 'A4', 'F#5'], '2n', now + 0.35);
+        dockSynth.triggerAttackRelease(['E4', 'B4', 'G#5'], '2n', now + 1.35);
+        dockSynth.triggerAttackRelease(['C5', 'G5', 'C6'], '4n', now + 2.55);
+      });
+
+      const playArrive = safe(() => {
+        const now = at();
+        sweepFilter.frequency.cancelScheduledValues(now);
+        sweepFilter.frequency.setValueAtTime(3000, now);
+        sweepFilter.frequency.exponentialRampToValueAtTime(150, now + 0.8);
+        sweepNoise.triggerAttackRelease(0.5, slot(sweepNoise));
+        thumpSynth.triggerAttackRelease('D1', '4n', slot(thumpSynth, 0, 0.05));
+      });
+
+      // ---- continuous layers (only touched when they change)
       function setThrust(active) {
-        if (!initialized || !thrustGain) return;
+        active = !!active && enabled;
+        if (!initialized || active === thrustOn) return;
+        thrustOn = active;
+        try { fadeLayer(thrustLayer, active ? 0.14 : 0, 0.05); } catch (e) {}
+      }
+
+      function setShield(active) {
+        active = !!active && enabled;
+        if (!initialized || active === shieldOn) return;
+        shieldOn = active;
+        try { fadeLayer(shieldLayer, active ? 0.05 : 0, 0.08); } catch (e) {}
+      }
+
+      // 'planet' = wind, 'station' = low hum, null = quiet
+      function setAmbient(kind) {
+        ambient = kind;
+        applyAmbient();
+      }
+      function applyAmbient() {
+        if (!initialized) return;
         try {
-          const target = (enabled && active) ? 0.14 : 0;
-          thrustGain.gain.rampTo(target, 0.05);
+          fadeLayer(windLayer, enabled && ambient === 'planet' ? 0.09 : 0, 1.2);
+          fadeLayer(droneLayer, enabled && ambient === 'station' ? 0.035 : 0, 1.5);
         } catch (e) {}
       }
 
+      // Off = the whole audio system is paused, so it costs no CPU at all.
       function toggle() {
         enabled = !enabled;
-        if (!enabled) setThrust(false);
+        if (!enabled) { setThrust(false); setShield(false); }
+        applyAmbient();
+        if (initialized) {
+          try {
+            if (enabled) Tone.context.rawContext.resume();
+            else setTimeout(() => { if (!enabled) Tone.context.rawContext.suspend(); }, 1600);
+          } catch (e) {}
+        }
         return enabled;
       }
 
-      return { init, playLaser, playExplosion, playOidRescue, playDock, playHit, playWarning, playAlienSpeak, playHyperspace, setThrust, toggle };
+      // silence everything while the tab is hidden
+      document.addEventListener('visibilitychange', () => {
+        if (!initialized) return;
+        try { Tone.Destination.mute = document.hidden; } catch (e) {}
+      });
+
+      return {
+        init, toggle, setThrust, setShield, setAmbient,
+        playLaser, playEnemyLaser, playExplosion, playArmorHit, playHit, playShieldZap, playTurretCharge,
+        playTouchdown, playOidRescue, playCheer, playSalvage, playOrbitTick, playDock, playWarning,
+        playClick, playCoin, playError, playUpgrade, playRefuel, playRepair, playTreaty, playRankUp,
+        playAlienSpeak, playHyperspace, playArrive
+      };
     })();
 
     // ----------------------------------------------------------------------------
@@ -1272,7 +1476,7 @@
         const absorbed = Math.min(ship.energy, amount * 1.4);
         ship.energy = Math.max(0, ship.energy - absorbed);
         spawnParticles(w, ship.x, ship.y, 10, '#34d399', 90, 0.35);
-        SoundFX.playHit();
+        SoundFX.playShieldZap();
         return;
       }
 
@@ -1286,7 +1490,8 @@
       if (state.hull <= 0) {
         ship.dead = true;
         SoundFX.setThrust(false);
-        SoundFX.playExplosion();
+        SoundFX.setShield(false);
+        SoundFX.playExplosion(2.5);
         addExplosion(w, ship.x, ship.y, 2.2, '#fbbf24');
         spawnParticles(w, ship.x, ship.y, 35, '#f43f5e', 140, 0.9);
         setTimeout(() => {
@@ -1310,6 +1515,7 @@
       const effectiveBounty = Math.round(w.sys.oidBounty * (dip.bountyBonus ? 1.3 : 1));
       const oidPay = w.ship.oidsOnBoard * effectiveBounty;
       const totalEarned = oidPay + w.sortieSalvageCR;
+      const rankBefore = getEliteRank();
 
       state.credits += totalEarned;
       state.totalOidsRescued += w.ship.oidsOnBoard;
@@ -1324,6 +1530,11 @@
         totalEarned
       };
       returnToStation(debrief);
+      const rankNow = getEliteRank();
+      if (rankNow !== rankBefore) {
+        SoundFX.playRankUp();
+        showToast(`★ PROMOTED: RANK NOW ${rankNow} ★`, 'text-amber-300');
+      }
     }
 
     function updatePlanet(dt) {
@@ -1368,6 +1579,7 @@
       // Main Thruster
       const thrusting = input.thrust && ship.fuel > 0;
       SoundFX.setThrust(thrusting);
+      SoundFX.setShield(ship.shieldActive);
       if (thrusting) {
         ship.landed = false;
         ship.vx += Math.cos(ship.angle) * thrustPower * dt;
@@ -1449,6 +1661,7 @@
           ship.vx = 0;
           ship.vy = 0;
           ship.angle = -Math.PI / 2;
+          if (!ship.landed) SoundFX.playTouchdown();
           ship.landed = true;
         } else {
           ship.y = groundY - 14;
@@ -1462,12 +1675,15 @@
       if (ship.y < ORBIT_Y) {
         ship.y = Math.max(24, ship.y);
         w.orbitProgress += dt * 0.85;
+        const step = Math.floor(w.orbitProgress * 5);
+        if (step > (w.orbitStep ?? -1)) { w.orbitStep = step; SoundFX.playOrbitTick(step); }
         if (w.orbitProgress >= 1) {
           completeSortie(w);
           return;
         }
       } else {
         w.orbitProgress = Math.max(0, w.orbitProgress - dt * 1.4);
+        if (w.orbitProgress === 0) w.orbitStep = -1;
       }
 
       // 4. Update Surface Turrets (respects UPCOM Turret Truce!)
@@ -1499,13 +1715,14 @@
                 dmg: 12 + w.sys.threat * 2,
                 life: 2.2
               });
-              SoundFX.playLaser();
+              SoundFX.playEnemyLaser();
               t.cooldown = Math.max(2.1, 3.6 - w.sys.threat * 0.28);
             }
           } else {
             t.cooldown -= dt;
             if (t.cooldown <= 0) {
               t.charge = 0.75; // Telegraphed warning laser before firing
+              if (Math.abs(dx) < 700) SoundFX.playTurretCharge();
             }
           }
         } else {
@@ -1546,7 +1763,7 @@
             dmg: 10 + w.sys.threat * 2,
             life: 2.1
           });
-          SoundFX.playLaser();
+          SoundFX.playEnemyLaser();
         }
       }
 
@@ -1574,11 +1791,13 @@
             if (Math.abs(deltaX(b.x, fac.x)) < fac.w * 0.55 && b.y > fac.y - fac.h && b.y < fac.y + 4) {
               fac.hp -= b.dmg;
               fac.hitFlash = 0.14;
+              SoundFX.playArmorHit();
               spawnParticles(w, b.x, b.y, 6, '#fbbf24', 90, 0.3);
               hit = true;
               if (fac.hp <= 0) {
                 fac.destroyed = true;
-                SoundFX.playExplosion();
+                SoundFX.playExplosion(1.8);
+                SoundFX.playCheer();
                 addExplosion(w, fac.x, fac.y - 14, 1.8, '#fbbf24');
                 for (let k = 0; k < fac.oidsInside; k++) {
                   const ox = wrapX(fac.x + (k - 1) * 18);
@@ -1603,11 +1822,12 @@
               if (Math.abs(deltaX(b.x, t.x)) < 16 && Math.abs(b.y - (t.y - 8)) < 16) {
                 t.hp -= b.dmg;
                 t.hitFlash = 0.14;
+                SoundFX.playArmorHit();
                 hit = true;
                 if (t.hp <= 0) {
                   t.destroyed = true;
                   w.sortieKills++;
-                  SoundFX.playExplosion();
+                  SoundFX.playExplosion(1.1);
                   addExplosion(w, t.x, t.y - 8, 1.1, '#fb7185');
                 }
                 break;
@@ -1622,10 +1842,11 @@
               if (Math.abs(deltaX(b.x, r.x)) < 20 && Math.abs(b.y - r.y) < 16) {
                 r.hp -= b.dmg;
                 r.hitFlash = 0.14;
+                SoundFX.playArmorHit();
                 hit = true;
                 if (r.hp <= 0) {
                   w.sortieKills++;
-                  SoundFX.playExplosion();
+                  SoundFX.playExplosion(1.3);
                   addExplosion(w, r.x, r.y, 1.3, '#f43f5e');
                   w.salvage.push({
                     x: r.x,
@@ -1688,7 +1909,7 @@
 
         if (Math.abs(deltaX(s.x, ship.x)) < 26 && Math.abs(s.y - ship.y) < 26) {
           w.sortieSalvageCR += s.value;
-          SoundFX.playOidRescue();
+          SoundFX.playSalvage();
           showToast(`SALVAGE SCOOPED: +${s.value} CR`, 'text-amber-300');
           w.salvage.splice(i, 1);
           continue;
@@ -3179,6 +3400,7 @@
     function startHyperspaceJump(targetSys, dist) {
       state.jumpFuel = Math.max(0, state.jumpFuel - dist);
       state.mode = 'hyperspace';
+      SoundFX.setAmbient(null);
       document.getElementById('stationOverlay').classList.add('hidden');
       SoundFX.playHyperspace();
 
@@ -3220,6 +3442,7 @@
         restockMarket(state.systemId);
         state.hyperspace = null;
         returnToStation(null);
+        SoundFX.playArrive();
         showToast(`DROPPED OUT OF WITCHSPACE AT ${h.to.name}`, 'text-cyan-300');
       }
     }
@@ -3234,6 +3457,8 @@
     }
 
     function returnToStation(debrief) {
+      SoundFX.setShield(false);
+      SoundFX.setAmbient('station');
       if (state.mode === 'planet') restockMarket(state.systemId);
       state.mode = 'station';
       state.paused = false;
@@ -3334,9 +3559,10 @@
         btn.onclick = () => {
           const id = btn.dataset.buy;
           const price = getCommodityPrice(sys, id, false);
-          if (state.marketStock[sys.id][id] <= 0) return showToast('OUT OF STOCK', 'text-rose-300');
-          if (getUsedCargo() >= getMaxCargo()) return showToast('CARGO HOLD FULL', 'text-amber-300');
-          if (state.credits < price) return showToast('INSUFFICIENT CREDITS', 'text-rose-300');
+          if (state.marketStock[sys.id][id] <= 0) { SoundFX.playError(); return showToast('OUT OF STOCK', 'text-rose-300'); }
+          if (getUsedCargo() >= getMaxCargo()) { SoundFX.playError(); return showToast('CARGO HOLD FULL', 'text-amber-300'); }
+          if (state.credits < price) { SoundFX.playError(); return showToast('INSUFFICIENT CREDITS', 'text-rose-300'); }
+          SoundFX.playCoin(false);
           state.credits -= price;
           state.cargo[id]++;
           state.marketStock[sys.id][id]--;
@@ -3347,7 +3573,8 @@
       tbody.querySelectorAll('[data-sell]').forEach(btn => {
         btn.onclick = () => {
           const id = btn.dataset.sell;
-          if ((state.cargo[id] || 0) <= 0) return showToast('NONE ON BOARD', 'text-slate-300');
+          if ((state.cargo[id] || 0) <= 0) { SoundFX.playError(); return showToast('NONE ON BOARD', 'text-slate-300'); }
+          SoundFX.playCoin(true);
           const price = getCommodityPrice(sys, id, true);
           state.credits += price;
           state.cargo[id]--;
@@ -3389,14 +3616,14 @@
           const lvl = state.upgrades[upg.id];
           if (lvl >= upg.maxLvl) return;
           const cost = Math.round(upg.baseCost * Math.pow(1.55, lvl - 1));
-          if (state.credits < cost) return showToast('INSUFFICIENT CREDITS', 'text-rose-300');
+          if (state.credits < cost) { SoundFX.playError(); return showToast('INSUFFICIENT CREDITS', 'text-rose-300'); }
           state.credits -= cost;
           state.upgrades[upg.id]++;
           if (upg.id === 'fuel') {
             state.maxJumpFuel = 7.0 + (state.upgrades.fuel - 1) * 2.5;
             state.jumpFuel = state.maxJumpFuel;
           }
-          SoundFX.playDock();
+          SoundFX.playUpgrade();
           showToast(`${upg.name.toUpperCase()} UPGRADED TO LVL ${state.upgrades[upg.id]}`, 'text-emerald-300');
           renderStationUI();
         };
@@ -3483,6 +3710,7 @@
           dip.truce = true;
           reply = `"Ceasefire transmitted to surface batteries. Turrets will hold fire!"`;
           showToast('UPCOM TREATY: PLANETARY TURRET TRUCE ACTIVE!', 'text-cyan-300');
+          SoundFX.playTreaty();
         } else {
           reply = `"We do not trust you yet. Offer GIFT or PEACE + FRIEND first."`;
         }
@@ -3491,6 +3719,7 @@
           dip.tradePact = true;
           reply = `"Trade Pact sealed! 10% better buy and sell prices unlocked."`;
           showToast('UPCOM TREATY: 10% TRADE PACT UNLOCKED!', 'text-amber-300');
+          SoundFX.playTreaty();
         } else {
           reply = `"Prove friendship first before ${envoy.species} opens guild discounts."`;
         }
@@ -3499,6 +3728,7 @@
           dip.bountyBonus = true;
           reply = `"Humanitarian grant authorized: +30% Oid rescue bounty on ${sys.name}!"`;
           showToast('UPCOM TREATY: +30% OID RESCUE GRANT!', 'text-emerald-300');
+          SoundFX.playTreaty();
         } else {
           reply = `"Earn our trust before requesting rescue subsidies."`;
         }
@@ -3948,6 +4178,7 @@
       const sys = getCurrentSystem();
       state.world = createPlanetWorld(sys);
       state.mode = 'planet';
+      SoundFX.setAmbient('planet');
       state.paused = false;
       document.getElementById('stationOverlay').classList.add('hidden');
       document.getElementById('flightModal').classList.add('hidden');
@@ -3957,6 +4188,7 @@
     // Station Tabs
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        SoundFX.playClick();
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
         btn.classList.add('active');
@@ -3990,6 +4222,7 @@
       }
       if (closest) {
         state.selectedGalaxyId = closest.id;
+        SoundFX.playClick();
         renderGalaxyInspector();
         drawGalaxyChart(performance.now() * 0.001);
       }
@@ -4018,21 +4251,21 @@
     document.getElementById('btnLaunchPlanet').addEventListener('click', launchToPlanet);
 
     document.getElementById('btnQuickRefuel').addEventListener('click', () => {
-      if (state.jumpFuel >= state.maxJumpFuel - 0.05) return showToast('JUMP TANK ALREADY FULL', 'text-cyan-300');
-      if (state.credits < 20) return showToast('NEED 20 CR TO REFUEL', 'text-rose-300');
+      if (state.jumpFuel >= state.maxJumpFuel - 0.05) { SoundFX.playClick(); return showToast('JUMP TANK ALREADY FULL', 'text-cyan-300'); }
+      if (state.credits < 20) { SoundFX.playError(); return showToast('NEED 20 CR TO REFUEL', 'text-rose-300'); }
       state.credits -= 20;
       state.jumpFuel = state.maxJumpFuel;
-      SoundFX.playDock();
+      SoundFX.playRefuel();
       renderStationUI();
     });
 
     document.getElementById('btnQuickRepair').addEventListener('click', () => {
       const cost = Math.ceil((state.maxHull - state.hull) * 1.5);
-      if (cost <= 0) return showToast('HULL ALREADY 100%', 'text-emerald-300');
-      if (state.credits < cost) return showToast(`NEED ${cost} CR TO REPAIR`, 'text-rose-300');
+      if (cost <= 0) { SoundFX.playClick(); return showToast('HULL ALREADY 100%', 'text-emerald-300'); }
+      if (state.credits < cost) { SoundFX.playError(); return showToast(`NEED ${cost} CR TO REPAIR`, 'text-rose-300'); }
       state.credits -= cost;
       state.hull = state.maxHull;
-      SoundFX.playDock();
+      SoundFX.playRepair();
       renderStationUI();
     });
 
@@ -4058,7 +4291,8 @@
     document.getElementById('ctrlPause').addEventListener('click', () => {
       if (state.mode !== 'planet') return;
       state.paused = !state.paused;
-      if (state.paused) SoundFX.setThrust(false);
+      if (state.paused) { SoundFX.setThrust(false); SoundFX.setShield(false); }
+      SoundFX.playClick();
       showToast(state.paused ? 'FLIGHT PAUSED' : 'FLIGHT RESUMED', 'text-cyan-300');
     });
 
@@ -4075,7 +4309,8 @@
       if (e.code === 'Space') input.fire = true;
       if (e.code === 'KeyP' && state.mode === 'planet') {
         state.paused = !state.paused;
-        if (state.paused) SoundFX.setThrust(false);
+        if (state.paused) { SoundFX.setThrust(false); SoundFX.setShield(false); }
+        SoundFX.playClick();
         showToast(state.paused ? 'FLIGHT PAUSED' : 'FLIGHT RESUMED', 'text-cyan-300');
       }
     });
