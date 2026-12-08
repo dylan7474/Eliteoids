@@ -176,14 +176,6 @@
       background: rgba(34, 211, 238, 0.4);
       border-radius: 999px;
     }
-
-    @keyframes pulseGlow {
-      0%, 100% { opacity: 0.75; }
-      50% { opacity: 1; }
-    }
-    .pulse-glow {
-      animation: pulseGlow 2s infinite;
-    }
   </style>
 </head>
 <body>
@@ -231,7 +223,7 @@
     <main class="viewport-frame" id="viewportFrame">
       <canvas id="gameCanvas"></canvas>
 
-      <!-- TOAST NOTIFICATION BANNER (replaces alert()) -->
+      <!-- TOAST NOTIFICATION BANNER -->
       <div id="toastBanner" class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-slate-950/90 border border-cyan-400/60 text-cyan-200 text-xs sm:text-sm font-bold tracking-wide shadow-lg opacity-0 transition-opacity duration-300 text-center max-w-[90%]">
         SYSTEM READY
       </div>
@@ -246,7 +238,7 @@
             ELITE<span class="text-amber-400">:</span><span class="text-cyan-400">OIDS</span>
           </h2>
           <p class="text-xs sm:text-sm text-slate-300 mb-5 leading-relaxed">
-            A tactical frontier rescue &amp; trading sim. Pilot your lander carefully across alien worlds, locate stranded <span class="text-emerald-300">stick-men Oids</span> and crack open <span class="text-amber-300">Oid Factories</span>, touch down gently to pick them up, and return to the <span class="text-cyan-300">Coriolis Station</span> to trade and upgrade.
+            A tactical frontier rescue, diplomacy &amp; trading sim. Negotiate with alien envoys via <span class="text-fuchsia-300">UPCOM</span>, descend into wide <span class="text-cyan-300">Defender-style</span> worlds to rescue stranded <span class="text-emerald-300">stick-men Oids</span>, fend off alien patrols, and hyperjump across the Old Worlds.
           </p>
 
           <div class="grid grid-cols-2 gap-2 text-left text-[11px] sm:text-xs bg-slate-900/80 p-3 rounded-xl border border-slate-700/70 mb-5">
@@ -262,7 +254,7 @@
         </div>
       </div>
 
-      <!-- CORIOLIS STATION INTERFACE OVERLAY (ELITE MODE) -->
+      <!-- CORIOLIS STATION INTERFACE OVERLAY (ELITE & CAPTAIN BLOOD MODE) -->
       <div id="stationOverlay" class="hidden absolute inset-0 z-20 flex flex-col p-2.5 sm:p-4 bg-slate-950/85 backdrop-blur-sm overflow-hidden">
         <div class="station-panel flex flex-col h-full w-full overflow-hidden">
           <!-- Station Top Bar -->
@@ -272,7 +264,7 @@
                 LAVE CORIOLIS STATION
               </h2>
               <p id="stSubtitle" class="text-[11px] text-slate-400">
-                Corporate State • Gravity 0.85G • Oid Bounty: 90 CR
+                Dictatorship • Gravity 0.65G • Oid Bounty: 90 CR
               </p>
             </div>
             <div class="flex items-center gap-2">
@@ -285,6 +277,7 @@
           <!-- Station Navigation Tabs -->
           <div class="flex border-b border-slate-800 bg-slate-900/40 text-xs sm:text-sm font-bold">
             <button class="tab-btn active flex-1 py-2.5 text-center" data-tab="briefing">MISSION</button>
+            <button class="tab-btn flex-1 py-2.5 text-center" data-tab="upcom">UPCOM</button>
             <button class="tab-btn flex-1 py-2.5 text-center" data-tab="market">MARKET</button>
             <button class="tab-btn flex-1 py-2.5 text-center" data-tab="shipyard">SHIPYARD</button>
             <button class="tab-btn flex-1 py-2.5 text-center" data-tab="galaxy">GALAXY MAP</button>
@@ -294,9 +287,7 @@
           <div class="flex-1 overflow-y-auto p-3 sm:p-4">
             <!-- TAB 1: MISSION & DEBRIEF -->
             <div id="tab-briefing" class="tab-content space-y-3">
-              <div id="debriefBox" class="hidden p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-xs sm:text-sm text-emerald-200">
-                <!-- Populated dynamically after returning from a planet -->
-              </div>
+              <div id="debriefBox" class="hidden p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-xs sm:text-sm text-emerald-200"></div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/70">
@@ -315,11 +306,71 @@
               </div>
 
               <div class="p-3 rounded-xl bg-cyan-950/30 border border-cyan-500/25 text-xs text-slate-300 leading-relaxed">
-                <strong class="text-cyan-300">TACTICAL RESCUE BRIEFING:</strong> Take your time—this is a precision rescue mission, not a firefight. Look for pulsing <span class="text-emerald-300">Distress Beacons</span> with stranded stick-men Oids, or carefully breach <span class="text-amber-300">Oid Factories</span> to free more. Hold <span class="text-emerald-300">SHIELD</span> while descending to auto-level your ship and dampen drift. Once Oids sprint aboard, climb past the <span class="text-cyan-300">ORBITAL ESCAPE LINE</span> to dock!
+                <strong class="text-cyan-300">TACTICAL RESCUE BRIEFING:</strong> Use the wide <span class="text-cyan-300">Defender scanner</span> to spot pulsing <span class="text-emerald-300">Distress Beacons</span> and <span class="text-amber-300">Oid Factories</span> while watching for <span class="text-rose-400">Alien Patrols</span>. Hold <span class="text-emerald-300">SHIELD</span> while descending to auto-level your ship. Once stick-men Oids sprint aboard, climb past the <span class="text-cyan-300">ORBITAL ESCAPE LINE</span> to dock!
               </div>
             </div>
 
-            <!-- TAB 2: COMMODITIES MARKET -->
+            <!-- TAB 2: CAPTAIN BLOOD UPCOM ALIEN COMMS -->
+            <div id="tab-upcom" class="tab-content hidden space-y-3">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <!-- Left: Animated Alien Portrait & Bio-Telemetry -->
+                <div class="md:col-span-5 p-3 rounded-xl bg-slate-950/90 border border-fuchsia-500/40 flex flex-col justify-between gap-2.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <div>
+                      <h3 id="upcomAlienName" class="font-display font-bold text-fuchsia-300 tracking-wider">IZWAL ELDER</h3>
+                      <p id="upcomAlienTrait" class="text-[11px] text-slate-400">Temperament: Curious</p>
+                    </div>
+                    <span id="upcomMoodBadge" class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 text-[11px] font-bold">NEUTRAL</span>
+                  </div>
+
+                  <div class="relative rounded-lg overflow-hidden border border-slate-700/80 bg-[#04030d] h-[165px]">
+                    <canvas id="upcomCanvas" class="w-full h-full block"></canvas>
+                  </div>
+
+                  <!-- Active System Treaties -->
+                  <div id="upcomTreaties" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+
+                  <!-- Alien Reply Translation Strip -->
+                  <div id="upcomAlienReply" class="p-2.5 rounded-lg bg-slate-900/90 border border-fuchsia-500/30 text-xs text-fuchsia-200 min-h-[54px] flex flex-col justify-center">
+                    <span class="text-slate-400">Open UPCOM channel by assembling icons on the right...</span>
+                  </div>
+                </div>
+
+                <!-- Right: UPCOM Pictographic Sentence Builder -->
+                <div class="md:col-span-7 p-3 rounded-xl bg-slate-900/85 border border-cyan-500/35 flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                      <span class="text-xs font-bold text-cyan-300 tracking-wider">UPCOM PICTOGRAPHIC PROTOCOL</span>
+                      <span class="text-[11px] text-slate-400">Select up to 4 icons</span>
+                    </div>
+
+                    <!-- Outgoing Icon Sentence Buffer -->
+                    <div id="upcomBuffer" class="min-h-[46px] p-2 rounded-lg bg-slate-950 border border-cyan-500/40 flex flex-wrap items-center gap-2 mb-2.5">
+                      <span class="text-xs text-slate-500">Click icons below to compose message...</span>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex items-center gap-2 mb-3">
+                      <button id="btnUpcomSend" class="arcade-btn arcade-btn-amber flex-1 py-2 text-xs">
+                        TRANSMIT UPCOM
+                      </button>
+                      <button id="btnUpcomClear" class="arcade-btn px-3 py-2 text-xs text-slate-300">
+                        CLEAR
+                      </button>
+                    </div>
+
+                    <!-- Icon Palette -->
+                    <div id="upcomIconGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5"></div>
+                  </div>
+
+                  <div class="text-[11px] text-slate-400 bg-slate-950/70 p-2 rounded-lg border border-slate-800 leading-snug">
+                    <strong class="text-amber-300">HINT:</strong> Try <span class="text-cyan-300">PEACE + TURRETS</span> for a planetary ceasefire, <span class="text-cyan-300">TRADE + FRIEND</span> for a 15% market pact, <span class="text-cyan-300">HELP + OIDS + CREDITS</span> for +30% rescue bounties, or <span class="text-emerald-300">GIFT</span> (40 CR) to win over hostile aliens.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: COMMODITIES MARKET -->
             <div id="tab-market" class="tab-content hidden space-y-3">
               <div class="flex flex-wrap items-center justify-between text-xs sm:text-sm bg-slate-900/70 px-3 py-2 rounded-lg border border-slate-700">
                 <span>CARGO HOLD: <strong id="marketCargoUsage" class="text-cyan-300">0 / 10 T</strong></span>
@@ -341,12 +392,12 @@
               </div>
             </div>
 
-            <!-- TAB 3: SHIPYARD & OUTFITTING -->
+            <!-- TAB 4: SHIPYARD & OUTFITTING -->
             <div id="tab-shipyard" class="tab-content hidden">
               <div id="shipyardGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
 
-            <!-- TAB 4: GALACTIC CHART -->
+            <!-- TAB 5: GALACTIC CHART -->
             <div id="tab-galaxy" class="tab-content hidden space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-700">
                 <span>HYPERSPACE FUEL: <strong id="galaxyFuelText" class="text-amber-400">7.0 / 7.0 LY</strong></span>
@@ -367,9 +418,7 @@
                 </div>
 
                 <!-- Selected System Telemetry & Jump Console -->
-                <div id="galaxyInspector" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 flex flex-col justify-between gap-3">
-                  <!-- Populated dynamically by renderGalaxyInspector() -->
-                </div>
+                <div id="galaxyInspector" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 flex flex-col justify-between gap-3"></div>
               </div>
             </div>
           </div>
@@ -388,15 +437,13 @@
       </div>
     </main>
 
-    <!-- EXTERNAL ARCADE CONTROLS BAR (GREAT FOR MOBILE & DESKTOP QUICK ACCESS) -->
+    <!-- EXTERNAL ARCADE CONTROLS BAR -->
     <section class="flex flex-wrap items-center justify-between gap-2 px-1">
-      <!-- Left Flight Controls: Rotate -->
       <div class="flex items-center gap-2">
         <button id="ctrlLeft" class="arcade-btn px-4 py-3 text-xs sm:text-sm min-w-[60px]" aria-label="Rotate Left">◀ ROT</button>
         <button id="ctrlRight" class="arcade-btn px-4 py-3 text-xs sm:text-sm min-w-[60px]" aria-label="Rotate Right">ROT ▶</button>
       </div>
 
-      <!-- Center Utility Buttons -->
       <div class="flex items-center gap-2 order-last sm:order-none w-full sm:w-auto justify-center">
         <button id="ctrlStation" class="arcade-btn px-3 py-2 text-[11px] sm:text-xs text-slate-300">
           EMERGENCY ABORT
@@ -406,7 +453,6 @@
         </button>
       </div>
 
-      <!-- Right Flight Controls: Thrust, Shield, Fire -->
       <div class="flex items-center gap-2">
         <button id="ctrlThrust" class="arcade-btn arcade-btn-amber px-4 py-3 text-xs sm:text-sm min-w-[78px]" aria-label="Thrust">▲ THRUST</button>
         <button id="ctrlShield" class="arcade-btn arcade-btn-green px-3.5 py-3 text-xs sm:text-sm" aria-label="Shield">SHIELD</button>
@@ -418,8 +464,8 @@
   <script>
     /**
      * ============================================================================
-     * ELITE: OIDS — FRONTIER RESCUE & TRADE
-     * A hybrid of Elite (1984) star-trading/outfitting & Oids (1987) gravity rescue.
+     * ELITE: OIDS — FRONTIER RESCUE, DIPLOMACY & TRADE
+     * A hybrid of Elite (1984), Oids (1987), Defender (1981) & Captain Blood (1988).
      * ============================================================================
      */
 
@@ -510,11 +556,30 @@
         } catch (e) {}
       }
 
+      function playAlienSpeak(baseFreq = 240, syllables = 5) {
+        if (!enabled || !initialized) return;
+        try {
+          const now = Tone.now();
+          const osc = new Tone.FMSynth({
+            harmonicity: 2.8,
+            modulationIndex: 9,
+            oscillator: { type: 'square' },
+            envelope: { attack: 0.008, decay: 0.07, sustain: 0.1, release: 0.04 }
+          }).toDestination();
+          osc.volume.value = -13;
+
+          for (let i = 0; i < syllables; i++) {
+            const freq = baseFreq * (0.72 + Math.random() * 0.78);
+            osc.triggerAttackRelease(freq, '32n', now + i * 0.095);
+          }
+          setTimeout(() => { try { osc.dispose(); } catch (e) {} }, syllables * 120 + 400);
+        } catch (e) {}
+      }
+
       function playHyperspace() {
         if (!enabled || !initialized) return;
         try {
           const now = Tone.now();
-          // Deep resonant Witchspace charge sweep
           const sweep = new Tone.Oscillator({ type: 'sawtooth', frequency: 90 }).toDestination();
           sweep.volume.value = -14;
           sweep.start(now);
@@ -522,7 +587,6 @@
           sweep.frequency.exponentialRampToValueAtTime(140, now + 2.7);
           sweep.stop(now + 2.9);
 
-          // Harmonic shimmer chords during tunnel transit
           dockSynth.triggerAttackRelease(['D4', 'A4', 'F#5'], '2n', now + 0.35);
           dockSynth.triggerAttackRelease(['E4', 'B4', 'G#5'], '2n', now + 1.35);
           dockSynth.triggerAttackRelease(['C5', 'G5', 'C6'], '4n', now + 2.55);
@@ -543,233 +607,290 @@
         return enabled;
       }
 
-      return { init, playLaser, playExplosion, playOidRescue, playDock, playHit, playHyperspace, setThrust, toggle };
+      return { init, playLaser, playExplosion, playOidRescue, playDock, playHit, playAlienSpeak, playHyperspace, setThrust, toggle };
     })();
 
     // ----------------------------------------------------------------------------
-    // 2. GALAXY & ECONOMY DATA (ELITE LAYER)
+    // 2. GALAXY, COMMODITIES, UPGRADES & CAPTAIN BLOOD UPCOM DATA
     // ----------------------------------------------------------------------------
     const COMMODITIES = [
-      { id: 'food',      name: 'Food Cartridges', base: 18 },
-      { id: 'alloys',    name: 'Titanium Alloys', base: 45 },
-      { id: 'computers', name: 'Micro-Computers', base: 115 },
-      { id: 'minerals',  name: 'Rare Minerals',   base: 68 },
-      { id: 'droids',    name: 'Droid Parts',     base: 145 }
+      { id: 'food',      name: 'Synth Food',       base: 24 },
+      { id: 'minerals',  name: 'Raw Minerals',     base: 42 },
+      { id: 'alloys',    name: 'Hull Alloys',      base: 68 },
+      { id: 'computers', name: 'Nav Computers',    base: 115 },
+      { id: 'droids',    name: 'Salvage Droids',   base: 155 }
     ];
 
     const STAR_SYSTEMS = [
       {
-        id: 'lave', name: 'LAVE', x: 2.0, y: 3.1, starColor: '#38bdf8',
-        gov: 'Dictatorship', econ: 'Agricultural',
-        gravity: 0.65, threat: 1, factories: 3, outposts: 2, turrets: 1, raiders: 0,
-        oidBounty: 100, skyTop: '#04091e', skyBot: '#13254a', groundColor: '#1e3a5f', surfaceStroke: '#38bdf8',
-        priceMod: { food: 0.72, alloys: 1.12, computers: 1.25, minerals: 1.0, droids: 1.1 }
+        id: 'lave', name: 'LAVE', x: 1.8, y: 2.2,
+        gov: 'Dictatorship', econ: 'Rich Agricultural',
+        gravity: 0.65, threat: 1, factories: 2, outposts: 3, turrets: 1, raiders: 2, oidBounty: 90,
+        skyTop: '#071426', skyBot: '#132a46', groundColor: '#2c3e50', surfaceStroke: '#38bdf8', starColor: '#38bdf8',
+        priceMod: { food: 0.72, minerals: 1.05, alloys: 1.15, computers: 1.25, droids: 1.18 }
       },
       {
-        id: 'leesti', name: 'LEESTI', x: 3.8, y: 1.5, starColor: '#c084fc',
-        gov: 'Corporate State', econ: 'High-Tech Industrial',
-        gravity: 0.80, threat: 2, factories: 4, outposts: 2, turrets: 2, raiders: 0,
-        oidBounty: 130, skyTop: '#08051c', skyBot: '#271447', groundColor: '#311b52', surfaceStroke: '#c084fc',
-        priceMod: { food: 1.32, alloys: 0.85, computers: 0.72, minerals: 1.15, droids: 0.78 }
+        id: 'leesti', name: 'LEESTI', x: 3.9, y: 1.6,
+        gov: 'Corporate State', econ: 'Rich Industrial',
+        gravity: 0.72, threat: 1, factories: 3, outposts: 2, turrets: 2, raiders: 2, oidBounty: 105,
+        skyTop: '#120c29', skyBot: '#291c4f', groundColor: '#3b2c59', surfaceStroke: '#c084fc', starColor: '#c084fc',
+        priceMod: { food: 1.32, minerals: 1.18, alloys: 0.78, computers: 0.75, droids: 0.85 }
       },
       {
-        id: 'diso', name: 'DISO', x: 3.3, y: 4.9, starColor: '#34d399',
-        gov: 'Democracy', econ: 'Rich Agricultural',
-        gravity: 0.60, threat: 1, factories: 3, outposts: 3, turrets: 1, raiders: 0,
-        oidBounty: 110, skyTop: '#031514', skyBot: '#0e3c38', groundColor: '#11423b', surfaceStroke: '#34d399',
-        priceMod: { food: 0.65, alloys: 1.18, computers: 1.30, minerals: 1.05, droids: 1.15 }
+        id: 'diso', name: 'DISO', x: 2.4, y: 4.1,
+        gov: 'Democracy', econ: 'Average Agricultural',
+        gravity: 0.60, threat: 1, factories: 2, outposts: 3, turrets: 1, raiders: 2, oidBounty: 95,
+        skyTop: '#041c24', skyBot: '#0f3d47', groundColor: '#1f4e54', surfaceStroke: '#2dd4bf', starColor: '#2dd4bf',
+        priceMod: { food: 0.78, minerals: 0.92, alloys: 1.12, computers: 1.22, droids: 1.15 }
       },
       {
-        id: 'zaonce', name: 'ZAONCE', x: 5.9, y: 3.2, starColor: '#fb923c',
-        gov: 'Corporate State', econ: 'Mining & Ore',
-        gravity: 0.95, threat: 3, factories: 5, outposts: 2, turrets: 3, raiders: 1,
-        oidBounty: 170, skyTop: '#160904', skyBot: '#421c0c', groundColor: '#4f2210', surfaceStroke: '#fb923c',
-        priceMod: { food: 1.28, alloys: 0.72, computers: 1.10, minerals: 0.65, droids: 1.20 }
+        id: 'zaonce', name: 'ZAONCE', x: 4.8, y: 3.6,
+        gov: 'Corporate State', econ: 'Rich Industrial',
+        gravity: 0.82, threat: 2, factories: 3, outposts: 2, turrets: 3, raiders: 3, oidBounty: 120,
+        skyTop: '#1c1208', skyBot: '#422810', groundColor: '#57361c', surfaceStroke: '#fb923c', starColor: '#fb923c',
+        priceMod: { food: 1.28, minerals: 1.05, alloys: 0.82, computers: 0.80, droids: 0.78 }
       },
       {
-        id: 'riedquat', name: 'RIEDQUAT', x: 5.2, y: 6.2, starColor: '#fb7185',
-        gov: 'Anarchy', econ: 'Lawless Frontier',
-        gravity: 1.10, threat: 4, factories: 5, outposts: 2, turrets: 4, raiders: 2,
-        oidBounty: 240, skyTop: '#19030b', skyBot: '#4a0b22', groundColor: '#520f24', surfaceStroke: '#fb7185',
-        priceMod: { food: 1.45, alloys: 1.25, computers: 1.40, minerals: 0.80, droids: 0.68 }
+        id: 'riedquat', name: 'RIEDQUAT', x: 7.4, y: 2.1,
+        gov: 'Anarchy', econ: 'Poor Agricultural',
+        gravity: 0.92, threat: 4, factories: 5, outposts: 2, turrets: 5, raiders: 4, oidBounty: 170,
+        skyTop: '#24070e', skyBot: '#4c1121', groundColor: '#4a1d28', surfaceStroke: '#fb7185', starColor: '#fb7185',
+        priceMod: { food: 0.90, minerals: 0.75, alloys: 1.35, computers: 1.42, droids: 1.38 }
       },
       {
-        id: 'tionisla', name: 'TIONISLA', x: 8.2, y: 1.8, starColor: '#94a3b8',
-        gov: 'Confederacy', econ: 'Orbital Foundry',
-        gravity: 0.90, threat: 3, factories: 4, outposts: 2, turrets: 3, raiders: 1,
-        oidBounty: 190, skyTop: '#090d16', skyBot: '#1f2937', groundColor: '#334155', surfaceStroke: '#94a3b8',
-        priceMod: { food: 1.35, alloys: 0.68, computers: 0.88, minerals: 1.22, droids: 0.85 }
+        id: 'tionisla', name: 'TIONISLA', x: 6.2, y: 5.2,
+        gov: 'Democracy', econ: 'Average Industrial',
+        gravity: 0.78, threat: 2, factories: 3, outposts: 2, turrets: 2, raiders: 3, oidBounty: 125,
+        skyTop: '#0c1322', skyBot: '#1e293b', groundColor: '#334155', surfaceStroke: '#94a3b8', starColor: '#cbd5e1',
+        priceMod: { food: 1.18, minerals: 0.88, alloys: 0.86, computers: 0.92, droids: 0.95 }
       },
       {
-        id: 'orrere', name: 'ORRERE', x: 1.3, y: 5.8, starColor: '#facc15',
-        gov: 'Communist', econ: 'Refinery World',
-        gravity: 0.75, threat: 2, factories: 4, outposts: 2, turrets: 2, raiders: 0,
-        oidBounty: 145, skyTop: '#141103', skyBot: '#382c0a', groundColor: '#42330c', surfaceStroke: '#facc15',
-        priceMod: { food: 1.15, alloys: 0.74, computers: 1.22, minerals: 0.72, droids: 1.18 }
+        id: 'orrere', name: 'ORRERE', x: 0.9, y: 5.5,
+        gov: 'Communist', econ: 'Average Agricultural',
+        gravity: 0.70, threat: 2, factories: 3, outposts: 2, turrets: 2, raiders: 2, oidBounty: 115,
+        skyTop: '#1a1806', skyBot: '#3d370e', groundColor: '#4d4418', surfaceStroke: '#facc15', starColor: '#facc15',
+        priceMod: { food: 0.82, minerals: 0.84, alloys: 1.20, computers: 1.28, droids: 1.12 }
       },
       {
-        id: 'reorte', name: 'REORTE', x: 6.6, y: 1.2, starColor: '#60a5fa',
-        gov: 'Dictatorship', econ: 'Industrial Hub',
-        gravity: 0.85, threat: 2, factories: 4, outposts: 2, turrets: 2, raiders: 1,
-        oidBounty: 155, skyTop: '#050b1c', skyBot: '#152954', groundColor: '#1d3666', surfaceStroke: '#60a5fa',
-        priceMod: { food: 1.30, alloys: 0.78, computers: 0.80, minerals: 1.18, droids: 0.90 }
+        id: 'reorte', name: 'REORTE', x: 5.3, y: 0.8,
+        gov: 'Dictatorship', econ: 'Average Industrial',
+        gravity: 0.85, threat: 2, factories: 4, outposts: 2, turrets: 3, raiders: 3, oidBounty: 130,
+        skyTop: '#09152b', skyBot: '#163059', groundColor: '#243b63', surfaceStroke: '#60a5fa', starColor: '#60a5fa',
+        priceMod: { food: 1.22, minerals: 0.95, alloys: 0.84, computers: 0.88, droids: 0.90 }
       },
       {
-        id: 'uszaa', name: 'USZAA', x: 8.5, y: 4.5, starColor: '#f472b6',
-        gov: 'Anarchy', econ: 'Salvage Belt',
-        gravity: 1.05, threat: 4, factories: 5, outposts: 2, turrets: 4, raiders: 2,
-        oidBounty: 225, skyTop: '#170412', skyBot: '#3f0e32', groundColor: '#4a123a', surfaceStroke: '#f472b6',
-        priceMod: { food: 1.40, alloys: 1.15, computers: 1.35, minerals: 0.70, droids: 0.64 }
+        id: 'uszaa', name: 'USZAA', x: 8.6, y: 4.7,
+        gov: 'Anarchy', econ: 'Poor Industrial',
+        gravity: 0.96, threat: 4, factories: 4, outposts: 2, turrets: 5, raiders: 4, oidBounty: 165,
+        skyTop: '#21081c', skyBot: '#4a143e', groundColor: '#4f1e44', surfaceStroke: '#f472b6', starColor: '#f472b6',
+        priceMod: { food: 1.40, minerals: 0.72, alloys: 0.92, computers: 1.35, droids: 1.30 }
       },
       {
-        id: 'qubeen', name: 'QUBEEN', x: 7.4, y: 6.4, starColor: '#2dd4bf',
-        gov: 'Democracy', econ: 'Frontier Colony',
-        gravity: 0.72, threat: 2, factories: 3, outposts: 3, turrets: 2, raiders: 0,
-        oidBounty: 165, skyTop: '#041417', skyBot: '#0d363e', groundColor: '#12424b', surfaceStroke: '#2dd4bf',
-        priceMod: { food: 0.82, alloys: 1.28, computers: 1.35, minerals: 0.95, droids: 1.25 }
+        id: 'qubeen', name: 'QUBEEN', x: 3.6, y: 6.2,
+        gov: 'Confederacy', econ: 'Rich Agricultural',
+        gravity: 0.62, threat: 1, factories: 2, outposts: 3, turrets: 1, raiders: 2, oidBounty: 100,
+        skyTop: '#041f1c', skyBot: '#0d453d', groundColor: '#1a4f47', surfaceStroke: '#34d399', starColor: '#34d399',
+        priceMod: { food: 0.74, minerals: 1.12, alloys: 1.18, computers: 1.30, droids: 1.20 }
       }
     ];
 
-    const RANKS = [
-      { min: 0,    name: 'HARMLESS' },
-      { min: 8,    name: 'MOSTLY HARMLESS' },
-      { min: 20,   name: 'POOR' },
-      { min: 40,   name: 'AVERAGE' },
-      { min: 70,   name: 'COMPETENT' },
-      { min: 110,  name: 'DANGEROUS' },
-      { min: 160,  name: 'DEADLY' },
-      { min: 240,  name: 'ELITE' }
+    const UPCOM_ICONS = [
+      { id: 'peace',   symbol: '☮',  label: 'PEACE' },
+      { id: 'friend',  symbol: '🤝', label: 'FRIEND' },
+      { id: 'trade',   symbol: '⚖',  label: 'TRADE' },
+      { id: 'oids',    symbol: '🏃', label: 'OIDS' },
+      { id: 'turrets', symbol: '🎯', label: 'TURRETS' },
+      { id: 'help',    symbol: '✚',  label: 'HELP' },
+      { id: 'credits', symbol: '◈',  label: 'CREDITS' },
+      { id: 'gift',    symbol: '🎁', label: 'GIFT 40CR' },
+      { id: 'planet',  symbol: '🪐', label: 'PLANET' },
+      { id: 'danger',  symbol: '⚡', label: 'DANGER' },
+      { id: 'yes',     symbol: '✔',  label: 'YES' },
+      { id: 'no',      symbol: '✖',  label: 'NO' }
     ];
+
+    const ALIEN_ENVOYS = {
+      lave:     { name: 'IZWAL ELDER',   species: 'Izwal',   trait: 'Curious',   skin: '#38bdf8', accent: '#fbbf24', eyes: 3, shape: 'tall',   voiceFreq: 260, baseMood: 1 },
+      leesti:   { name: 'MIGRAX BROKER', species: 'Migrax',  trait: 'Mercantile',skin: '#c084fc', accent: '#34d399', eyes: 2, shape: 'wide',   voiceFreq: 210, baseMood: 1 },
+      diso:     { name: 'ONDOY SAGE',    species: 'Ondoy',   trait: 'Peaceful',  skin: '#2dd4bf', accent: '#fef08a', eyes: 4, shape: 'round',  voiceFreq: 310, baseMood: 2 },
+      zaonce:   { name: 'KRAG FACTOR',   species: 'Krag',    trait: 'Cautious',  skin: '#fb923c', accent: '#f43f5e', eyes: 2, shape: 'horned', voiceFreq: 165, baseMood: 0 },
+      riedquat: { name: 'SINAKA WARLORD',species: 'Sinaka',  trait: 'Hostile',   skin: '#f43f5e', accent: '#fde047', eyes: 3, shape: 'horned', voiceFreq: 135, baseMood: -1 },
+      tionisla: { name: 'TRILAX ARCHON', species: 'Trilax',  trait: 'Stoic',     skin: '#94a3b8', accent: '#38bdf8', eyes: 2, shape: 'tall',   voiceFreq: 230, baseMood: 1 },
+      orrere:   { name: 'VORG COMMISSAR',species: 'Vorg',    trait: 'Suspicious',skin: '#facc15', accent: '#fb7185', eyes: 1, shape: 'wide',   voiceFreq: 185, baseMood: 0 },
+      reorte:   { name: 'YULEN PREFECT', species: 'Yulen',   trait: 'Strict',    skin: '#60a5fa', accent: '#f472b6', eyes: 3, shape: 'round',  voiceFreq: 245, baseMood: 0 },
+      uszaa:    { name: 'ZARK CORSAIR',  species: 'Zark',    trait: 'Volatile',  skin: '#f472b6', accent: '#22d3ee', eyes: 4, shape: 'horned', voiceFreq: 150, baseMood: -1 },
+      qubeen:   { name: 'NUMIA KEEPER',  species: 'Numia',   trait: 'Welcoming', skin: '#34d399', accent: '#fbbf24', eyes: 2, shape: 'round',  voiceFreq: 295, baseMood: 2 }
+    };
 
     const UPGRADES = [
-      { id: 'thruster', name: 'Military Thrusters', desc: '+18% Thrust Power for heavy-G planets', baseCost: 220, maxLvl: 5 },
-      { id: 'laser',    name: 'Beam Laser Array',   desc: 'Faster fire rate & stronger bolts',     baseCost: 260, maxLvl: 5 },
-      { id: 'shield',   name: 'Shield Capacitor',   desc: 'Higher energy capacity & faster recharge', baseCost: 240, maxLvl: 5 },
-      { id: 'oidBay',   name: 'Expanded Oid Bay',   desc: '+4 Oid rescue capacity per sortie',     baseCost: 280, maxLvl: 5 },
-      { id: 'cargoBay', name: 'Cargo Hold Module',  desc: '+6 Tonnes trade cargo space',           baseCost: 200, maxLvl: 5 },
-      { id: 'hull',     name: 'Reinforced Hull',    desc: '+30 Max Hull integrity',                baseCost: 250, maxLvl: 5 }
+      { id: 'thruster', name: 'Ion Thrusters',    desc: 'Stronger lift & responsive rotation on high-G worlds.', baseCost: 220, maxLvl: 4 },
+      { id: 'shield',   name: 'Shield Stabilizer',desc: 'Larger shield capacitor & smoother auto-level damping.', baseCost: 240, maxLvl: 4 },
+      { id: 'laser',    name: 'Pulse Laser Mk-II',desc: 'Higher damage bolts & faster recharge against factories/aliens.', baseCost: 260, maxLvl: 4 },
+      { id: 'cargo',    name: 'Cargo & Oid Bay',  desc: '+6T cargo hold and +4 stick-men Oid passenger seats.', baseCost: 200, maxLvl: 4 },
+      { id: 'fuel',     name: 'Witchspace Tank',  desc: '+2.5 LY jump range for reaching outer Anarchy systems.', baseCost: 190, maxLvl: 4 }
     ];
 
     // ----------------------------------------------------------------------------
-    // 3. GLOBAL GAME STATE
+    // 3. MASTER GAME STATE
     // ----------------------------------------------------------------------------
     const state = {
-      mode: 'title', // 'title' | 'station' | 'planet' | 'paused' | 'hyperspace'
+      mode: 'title', // 'title' | 'station' | 'planet' | 'hyperspace'
+      paused: false,
       credits: 450,
-      currentSystemId: 'lave',
-      selectedSystemId: 'leesti',
-      hyperspace: null,
-      hyperspaceFuel: 7.0,
-      maxHyperspaceFuel: 7.0,
-      totalRescuedOids: 0,
-      totalKills: 0,
-      cargo: { food: 0, alloys: 0, computers: 0, minerals: 0, droids: 0 },
-      marketStock: {},
-      upgrades: { thruster: 1, laser: 1, shield: 1, oidBay: 1, cargoBay: 1, hull: 1 },
+      systemId: 'lave',
+      selectedGalaxyId: 'leesti',
       hull: 100,
       maxHull: 100,
+      jumpFuel: 7.0,
+      maxJumpFuel: 7.0,
+      totalOidsRescued: 0,
+      totalKills: 0,
+      cargo: { food: 0, minerals: 0, alloys: 0, computers: 0, droids: 0 },
+      marketStock: {},
+      upgrades: { thruster: 1, shield: 1, laser: 1, cargo: 1, fuel: 1 },
+      diplomacy: {}, // per systemId: { mood, truce, tradePact, bountyBonus, lastReply }
+      upcomBuffer: [],
+      upcomTalkTimer: 0,
+      hyperspace: null,
+      world: null,
       lastDebrief: null
     };
 
+    const input = {
+      left: false,
+      right: false,
+      thrust: false,
+      shield: false,
+      fire: false
+    };
+
+    // Helper getters
     function getCurrentSystem() {
-      return STAR_SYSTEMS.find(s => s.id === state.currentSystemId) || STAR_SYSTEMS[0];
+      return STAR_SYSTEMS.find(s => s.id === state.systemId) || STAR_SYSTEMS[0];
     }
 
     function getMaxCargo() {
-      return 10 + (state.upgrades.cargoBay - 1) * 6;
+      return 10 + (state.upgrades.cargo - 1) * 6;
+    }
+
+    function getMaxOids() {
+      return 6 + (state.upgrades.cargo - 1) * 4;
     }
 
     function getUsedCargo() {
       return Object.values(state.cargo).reduce((a, b) => a + b, 0);
     }
 
-    function getMaxOids() {
-      return 6 + (state.upgrades.oidBay - 1) * 4;
-    }
-
-    function getRankName() {
-      const score = state.totalRescuedOids + state.totalKills * 2;
-      let rank = RANKS[0].name;
-      for (const r of RANKS) {
-        if (score >= r.min) rank = r.name;
+    function getDiplomacy(sysId) {
+      if (!state.diplomacy[sysId]) {
+        const envoy = ALIEN_ENVOYS[sysId] || ALIEN_ENVOYS.lave;
+        state.diplomacy[sysId] = {
+          mood: envoy.baseMood,
+          truce: false,
+          tradePact: false,
+          bountyBonus: false,
+          lastReply: `${envoy.name} awaiting UPCOM pictographic hail...`
+        };
       }
-      return rank;
+      return state.diplomacy[sysId];
     }
 
-    function refreshSystemMarket(sysId) {
-      const sys = STAR_SYSTEMS.find(s => s.id === sysId);
+    function getCommodityPrice(sys, comId, isSell = false) {
+      const com = COMMODITIES.find(c => c.id === comId);
+      const dip = getDiplomacy(sys.id);
+      let price = Math.round(com.base * (sys.priceMod[comId] || 1));
+      if (dip.tradePact) {
+        price = isSell ? Math.round(price * 1.15) : Math.max(5, Math.round(price * 0.85));
+      }
+      return price;
+    }
+
+    function refreshMarketStock(sysId) {
       state.marketStock[sysId] = {};
-      COMMODITIES.forEach(c => {
-        const variance = 0.92 + Math.random() * 0.16;
-        const price = Math.max(8, Math.round(c.base * sys.priceMod[c.id] * variance));
-        const stock = Math.floor(8 + Math.random() * 18);
-        state.marketStock[sysId][c.id] = { price, stock };
-      });
+      for (const com of COMMODITIES) {
+        state.marketStock[sysId][com.id] = 6 + Math.floor(Math.random() * 14);
+      }
     }
 
-    STAR_SYSTEMS.forEach(s => refreshSystemMarket(s.id));
+    function getSystemDistance(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function getEliteRank() {
+      const score = state.totalOidsRescued * 3 + state.totalKills * 2;
+      if (score >= 160) return 'ELITE';
+      if (score >= 100) return 'DEADLY';
+      if (score >= 60)  return 'DANGEROUS';
+      if (score >= 30)  return 'COMPETENT';
+      if (score >= 12)  return 'MOSTLY HARMLESS';
+      return 'HARMLESS';
+    }
+
+    // Toast notification helper
+    let toastTimeout = null;
+    function showToast(msg, colorClass = 'text-cyan-200') {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.className = `pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-slate-950/90 border border-cyan-400/60 ${colorClass} text-xs sm:text-sm font-bold tracking-wide shadow-lg opacity-100 transition-opacity duration-300 text-center max-w-[90%]`;
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.style.opacity = '0';
+      }, 2600);
+    }
 
     // ----------------------------------------------------------------------------
-    // 4. PLANETARY FLIGHT ENGINE (OIDS LAYER)
+    // 4. PLANETARY FLIGHT ENGINE (OIDS / DEFENDER LAYER)
     // ----------------------------------------------------------------------------
-    const WORLD_WIDTH = 3600;
-    const WORLD_HEIGHT = 1200;
-    const ORBIT_Y = 95; // Fly above this line to break atmosphere & dock!
-    const TERRAIN_SEGMENTS = 180;
+    const WORLD_WIDTH = 4000;
+    const WORLD_HEIGHT = 760;
+    const ORBIT_Y = 82;
+    const TERRAIN_SEGMENTS = 200;
     const SEG_WIDTH = WORLD_WIDTH / TERRAIN_SEGMENTS;
 
-    let planetWorld = null;
-
-    // Input flags
-    const keys = {
-      left: false,
-      right: false,
-      thrust: false,
-      fire: false,
-      shield: false
-    };
-
-    // Wrap coordinate seamlessly around planetary circumference
     function wrapX(x) {
       return ((x % WORLD_WIDTH) + WORLD_WIDTH) % WORLD_WIDTH;
     }
 
-    // Shortest signed horizontal distance on circular world
     function deltaX(fromX, toX) {
-      let d = toX - fromX;
+      let d = wrapX(toX) - wrapX(fromX);
       if (d > WORLD_WIDTH / 2) d -= WORLD_WIDTH;
       if (d < -WORLD_WIDTH / 2) d += WORLD_WIDTH;
       return d;
     }
 
-    function angleDiff(a, b) {
-      let d = a - b;
-      while (d > Math.PI) d -= Math.PI * 2;
-      while (d < -Math.PI) d += Math.PI * 2;
-      return d;
+    function getTerrainHeight(w, x) {
+      const wx = wrapX(x);
+      const exactIdx = wx / SEG_WIDTH;
+      const i0 = Math.floor(exactIdx) % TERRAIN_SEGMENTS;
+      const i1 = (i0 + 1) % TERRAIN_SEGMENTS;
+      const frac = exactIdx - Math.floor(exactIdx);
+      return w.heights[i0] * (1 - frac) + w.heights[i1] * frac;
     }
 
-    /**
-     * Generates the wrap-around planetary surface, factories, turrets, raiders & stars.
-     */
+    function getTerrainSlope(w, x) {
+      const h1 = getTerrainHeight(w, x - 14);
+      const h2 = getTerrainHeight(w, x + 14);
+      return Math.abs(h2 - h1) / 28;
+    }
+
     function createPlanetWorld(sys) {
-      // 1. Generate smooth jagged terrain heightmap
+      // 1. Generate Defender-style panoramic jagged terrain heightmap
       const heights = new Array(TERRAIN_SEGMENTS);
-      const baseGround = WORLD_HEIGHT - 180;
+      const baseGround = WORLD_HEIGHT - 125;
       for (let i = 0; i < TERRAIN_SEGMENTS; i++) {
         const t = (i / TERRAIN_SEGMENTS) * Math.PI * 2;
         const h =
-          Math.sin(t * 3) * 65 +
-          Math.cos(t * 7 + 1.2) * 42 +
-          Math.sin(t * 15) * 20 +
-          (Math.random() - 0.5) * 26;
-        heights[i] = Math.min(WORLD_HEIGHT - 65, Math.max(WORLD_HEIGHT - 340, baseGround + h));
+          Math.sin(t * 3) * 52 +
+          Math.cos(t * 7 + 1.2) * 34 +
+          Math.sin(t * 15) * 16 +
+          (Math.random() - 0.5) * 20;
+        heights[i] = Math.min(WORLD_HEIGHT - 45, Math.max(WORLD_HEIGHT - 250, baseGround + h));
       }
 
       // Helper to flatten a range of segments for landing pads / bases
       const flatZones = [];
       function flattenZone(centerSeg, halfWidthSegs) {
-        const targetH = Math.min(WORLD_HEIGHT - 95, Math.max(WORLD_HEIGHT - 270, heights[centerSeg]));
+        const targetH = Math.min(WORLD_HEIGHT - 65, Math.max(WORLD_HEIGHT - 210, heights[centerSeg]));
         for (let offset = -halfWidthSegs; offset <= halfWidthSegs; offset++) {
           const idx = ((centerSeg + offset) % TERRAIN_SEGMENTS + TERRAIN_SEGMENTS) % TERRAIN_SEGMENTS;
           heights[idx] = targetH;
@@ -784,97 +905,85 @@
         return targetH;
       }
 
-      // 2. Place Oid Factories spaced around the planet
       const factories = [];
-      const spacing = Math.floor(TERRAIN_SEGMENTS / sys.factories);
-      for (let f = 0; f < sys.factories; f++) {
-        const seg = (f * spacing + 14) % TERRAIN_SEGMENTS;
-        const padY = flattenZone(seg, 6); // Generous flat landing pad beside factory
-        factories.push({
-          x: wrapX((seg - 2) * SEG_WIDTH),
-          padX: wrapX((seg + 2) * SEG_WIDTH),
-          y: padY,
-          hp: 28 + sys.threat * 8,
-          maxHp: 28 + sys.threat * 8,
-          destroyed: false,
-          oidsInside: 3 + (f % 2),
-          hitFlash: 0
-        });
-      }
-
-      // 2b. Place Stranded Distress Outposts (Stick-men Oids already waiting for rescue!)
       const outposts = [];
       const initialOids = [];
-      const outpostCount = sys.outposts || 2;
-      const outSpacing = Math.floor(TERRAIN_SEGMENTS / outpostCount);
-      for (let o = 0; o < outpostCount; o++) {
-        const seg = (o * outSpacing + Math.floor(spacing * 0.5) + 8) % TERRAIN_SEGMENTS;
-        const ox = wrapX(seg * SEG_WIDTH);
-        // Avoid overlapping factories
-        const tooClose = factories.some(fac => Math.abs(deltaX(ox, fac.x)) < 220);
-        if (tooClose) continue;
-        const padY = flattenZone(seg, 5);
-        outposts.push({ x: ox, y: padY });
 
-        // Spawn 2-3 stranded stick-men waving near the beacon
+      // 2. Place Stranded Distress Outposts (wide flat pads with waiting stick-men Oids)
+      const outpostCount = sys.outposts || 2;
+      for (let o = 0; o < outpostCount; o++) {
+        const seg = Math.floor(((o + 0.35) / outpostCount) * TERRAIN_SEGMENTS);
+        const py = flattenZone(seg, 5);
+        const px = wrapX(seg * SEG_WIDTH);
+        outposts.push({ x: px, y: py });
         const count = 2 + (o % 2);
         for (let k = 0; k < count; k++) {
-          const sx = wrapX(ox + (k - (count - 1) / 2) * 26);
           initialOids.push({
-            x: sx,
-            homeX: ox,
-            y: padY,
-            dir: (k % 2 === 0 ? 1 : -1),
-            wanderTimer: 1.0 + Math.random(),
-            anim: Math.random() * 10,
-            waving: true,
-            running: false,
-            callTimer: Math.random() * 3
+            x: wrapX(px + (k - 0.5) * 26),
+            y: py,
+            vx: 0,
+            phase: Math.random() * Math.PI * 2,
+            waveTimer: Math.random() * 4
           });
         }
       }
 
-      // 3. Place Sparse, Strategic Surface Gun Turrets
+      // 3. Place Oid Factories (breachable structures that free trapped stick-men Oids)
+      for (let f = 0; f < sys.factories; f++) {
+        const seg = Math.floor(((f + 0.72) / sys.factories) * TERRAIN_SEGMENTS) % TERRAIN_SEGMENTS;
+        const fy = flattenZone(seg, 4);
+        factories.push({
+          x: wrapX(seg * SEG_WIDTH),
+          y: fy,
+          w: 58,
+          h: 34,
+          hp: 36 + sys.threat * 8,
+          maxHp: 36 + sys.threat * 8,
+          destroyed: false,
+          hitFlash: 0,
+          oidsInside: 3
+        });
+      }
+
+      // 4. Place Surface Turrets (telegraphed shots; stand down if UPCOM Truce active)
       const turrets = [];
       for (let t = 0; t < sys.turrets; t++) {
-        const seg = Math.floor((t + 0.5) * (TERRAIN_SEGMENTS / Math.max(1, sys.turrets))) % TERRAIN_SEGMENTS;
-        const tx = seg * SEG_WIDTH;
-        const tooCloseFac = factories.some(fac => Math.abs(deltaX(tx, fac.x)) < 180);
-        const tooCloseOut = outposts.some(op => Math.abs(deltaX(tx, op.x)) < 180);
-        if (tooCloseFac || tooCloseOut) continue;
-        const ty = flattenZone(seg, 1);
+        const seg = Math.floor(((t + 0.5) / Math.max(1, sys.turrets)) * TERRAIN_SEGMENTS + 11) % TERRAIN_SEGMENTS;
+        const ty = flattenZone(seg, 2);
         turrets.push({
-          x: tx,
+          x: wrapX(seg * SEG_WIDTH),
           y: ty,
-          hp: 20 + sys.threat * 6,
-          cooldown: 2.5 + Math.random() * 1.5,
-          charge: 0, // Telegraphs shot before firing
+          hp: 24 + sys.threat * 6,
+          destroyed: false,
+          cooldown: 2.2 + Math.random() * 1.6,
+          charge: 0,
           aimAngle: -Math.PI / 2,
           hitFlash: 0
         });
       }
 
-      // 4. Spawn Patrol Raiders (Only in higher-threat systems, slower & methodical)
+      // 5. Spawn Alien Attackers (Patrol Interceptors across every system)
       const raiders = [];
-      for (let r = 0; r < sys.raiders; r++) {
+      const raiderCount = Math.max(2, sys.raiders || 2);
+      for (let r = 0; r < raiderCount; r++) {
         raiders.push({
-          x: wrapX(1200 + r * 900 + Math.random() * 300),
-          y: 230 + Math.random() * 180,
-          vx: (Math.random() > 0.5 ? 1 : -1) * (58 + sys.threat * 6),
+          x: wrapX(700 + r * (WORLD_WIDTH / raiderCount) + Math.random() * 240),
+          y: 145 + Math.random() * 140,
+          vx: (Math.random() > 0.5 ? 1 : -1) * (58 + sys.threat * 7),
           vy: 0,
           angle: 0,
-          hp: 28 + sys.threat * 8,
-          cooldown: 2.8 + Math.random() * 2.0,
+          hp: 24 + sys.threat * 8,
+          cooldown: 2.4 + Math.random() * 1.8,
           hitFlash: 0
         });
       }
 
-      // 5. Parallax background stars
+      // 6. Parallax background stars
       const stars = [];
       for (let i = 0; i < 160; i++) {
         stars.push({
           x: Math.random() * WORLD_WIDTH,
-          y: Math.random() * (WORLD_HEIGHT - 220),
+          y: Math.random() * (WORLD_HEIGHT - 160),
           size: Math.random() < 0.25 ? 2 : 1,
           alpha: 0.35 + Math.random() * 0.65
         });
@@ -889,10 +998,10 @@
         turrets,
         raiders,
         stars,
-        oids: initialOids, // Stranded + freed stick-men Oids on surface
-        bullets: [],       // Player & enemy bolts
-        particles: [],     // Sparks, thrust exhaust, explosions
-        salvage: [],       // Floating cargo crates dropped by raiders
+        oids: initialOids,
+        bullets: [],
+        particles: [],
+        salvage: [],
         cameraX: 0,
         cameraY: 0,
         time: 0,
@@ -901,10 +1010,10 @@
         sortieSalvageCR: 0,
         ship: {
           x: 220,
-          y: 230,
+          y: 175,
           vx: 0,
           vy: 0,
-          angle: -Math.PI / 2, // Pointing up
+          angle: -Math.PI / 2,
           landed: false,
           energy: 100 + (state.upgrades.shield - 1) * 25,
           maxEnergy: 100 + (state.upgrades.shield - 1) * 25,
@@ -919,459 +1028,21 @@
       };
     }
 
-    // Interpolated terrain height at any world X
-    function getTerrainHeight(world, x) {
-      const wx = wrapX(x);
-      const exactIdx = wx / SEG_WIDTH;
-      const i0 = Math.floor(exactIdx) % TERRAIN_SEGMENTS;
-      const i1 = (i0 + 1) % TERRAIN_SEGMENTS;
-      const frac = exactIdx - Math.floor(exactIdx);
-      return world.heights[i0] * (1 - frac) + world.heights[i1] * frac;
-    }
-
-    // Check if terrain around X is flat enough for safe landing
-    function getTerrainSlope(world, x) {
-      const hL = getTerrainHeight(world, x - 16);
-      const hR = getTerrainHeight(world, x + 16);
-      return Math.abs(hR - hL);
-    }
-
-    function spawnParticles(world, x, y, count, color, speed = 160, life = 0.6) {
+    function spawnParticles(w, x, y, count, color, speed = 110, life = 0.6) {
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
-        const spd = (0.25 + Math.random() * 0.75) * speed;
-        world.particles.push({
+        const s = (0.25 + Math.random() * 0.85) * speed;
+        w.particles.push({
           x: wrapX(x),
           y,
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
           life: life * (0.6 + Math.random() * 0.6),
           maxLife: life,
           color,
           size: 1.5 + Math.random() * 2.5
         });
       }
-    }
-
-    // ----------------------------------------------------------------------------
-    // 5. PLANETARY UPDATE LOOP (PHYSICS, AI, OIDS, COLLISIONS)
-    // ----------------------------------------------------------------------------
-    function updatePlanet(dt) {
-      const w = planetWorld;
-      if (!w) return;
-      const ship = w.ship;
-      w.time += dt;
-
-      if (ship.dead) {
-        updateParticles(w, dt);
-        return;
-      }
-
-      if (ship.invulnTimer > 0) ship.invulnTimer -= dt;
-      if (ship.fireCooldown > 0) ship.fireCooldown -= dt;
-
-      // 1. Ship Controls & Physics (Deliberate, slow-paced tactical handling)
-      const rotSpeed = 2.6;
-      if (keys.left && !ship.landed) ship.angle -= rotSpeed * dt;
-      if (keys.right && !ship.landed) ship.angle += rotSpeed * dt;
-
-      // Shield & Auto-Level Stabilizer
-      ship.shieldActive = keys.shield && ship.energy > 1;
-      if (ship.shieldActive) {
-        ship.energy = Math.max(0, ship.energy - 18 * dt);
-        if (!ship.landed) {
-          // Gently auto-level ship upright and dampen drift for easy landings
-          const diff = angleDiff(-Math.PI / 2, ship.angle);
-          ship.angle += diff * Math.min(1, dt * 4.5);
-          const damp = Math.max(0, 1 - dt * 2.4);
-          ship.vx *= damp;
-          ship.vy *= damp;
-        }
-      } else {
-        const recharge = 14 + (state.upgrades.shield - 1) * 4;
-        ship.energy = Math.min(ship.maxEnergy, ship.energy + recharge * dt);
-      }
-
-      // Main Thruster
-      const thrustPower = 235 * (1 + (state.upgrades.thruster - 1) * 0.18);
-      if (keys.thrust && ship.fuel > 0) {
-        ship.landed = false;
-        ship.vx += Math.cos(ship.angle) * thrustPower * dt;
-        ship.vy += Math.sin(ship.angle) * thrustPower * dt;
-        ship.fuel = Math.max(0, ship.fuel - 3.2 * dt);
-        SoundFX.setThrust(true);
-
-        // Exhaust particles
-        if (Math.random() < 0.85) {
-          const ex = ship.x - Math.cos(ship.angle) * 14;
-          const ey = ship.y - Math.sin(ship.angle) * 14;
-          const spread = (Math.random() - 0.5) * 0.5;
-          const ea = ship.angle + Math.PI + spread;
-          w.particles.push({
-            x: wrapX(ex),
-            y: ey,
-            vx: ship.vx * 0.3 + Math.cos(ea) * (90 + Math.random() * 70),
-            vy: ship.vy * 0.3 + Math.sin(ea) * (90 + Math.random() * 70),
-            life: 0.25 + Math.random() * 0.15,
-            maxLife: 0.4,
-            color: Math.random() < 0.5 ? '#fbbf24' : '#38bdf8',
-            size: 2.2
-          });
-        }
-      } else {
-        SoundFX.setThrust(false);
-      }
-
-      // Gravity & Atmospheric Drag
-      if (!ship.landed) {
-        const gravity = w.sys.gravity * 115;
-        ship.vy += gravity * dt;
-        ship.vx *= (1 - 0.18 * dt);
-        ship.vy *= (1 - 0.12 * dt);
-
-        // Cap maximum speed for controlled flight
-        const spd = Math.hypot(ship.vx, ship.vy);
-        const maxSpd = 240;
-        if (spd > maxSpd) {
-          ship.vx = (ship.vx / spd) * maxSpd;
-          ship.vy = (ship.vy / spd) * maxSpd;
-        }
-
-        ship.x = wrapX(ship.x + ship.vx * dt);
-        ship.y += ship.vy * dt;
-      }
-
-      // Ceiling & Orbital Escape Docking
-      if (ship.y < 32) {
-        ship.y = 32;
-        if (ship.vy < 0) ship.vy = 0;
-      }
-      if (ship.y <= ORBIT_Y) {
-        w.orbitProgress += dt * 0.85;
-        if (w.orbitProgress >= 1) {
-          completeSortie(w);
-          return;
-        }
-      } else {
-        w.orbitProgress = Math.max(0, w.orbitProgress - dt * 1.5);
-      }
-
-      // 2. Terrain Collision & Safe Touchdown
-      const groundY = getTerrainHeight(w, ship.x);
-      if (ship.y + 13 >= groundY) {
-        const uprightOk = Math.abs(angleDiff(ship.angle, -Math.PI / 2)) < 0.72;
-        const speedOk = ship.vy < (ship.shieldActive ? 220 : 145) && Math.abs(ship.vx) < (ship.shieldActive ? 160 : 120);
-        const slopeOk = getTerrainSlope(w, ship.x) < 18;
-
-        if (uprightOk && speedOk && slopeOk) {
-          if (!ship.landed) {
-            SoundFX.playOidRescue();
-            showToast('TOUCHDOWN — HOLD POSITION FOR STICK-MEN OIDS');
-          }
-          ship.y = groundY - 13;
-          ship.vx = 0;
-          ship.vy = 0;
-          ship.angle = -Math.PI / 2;
-          ship.landed = true;
-        } else {
-          // Rough impact: bounce & apply damage (greatly softened by shield)
-          const impact = Math.hypot(ship.vx, ship.vy);
-          const rawDmg = Math.max(8, Math.round(impact * 0.14));
-          const finalDmg = ship.shieldActive ? Math.round(rawDmg * 0.25) : rawDmg;
-          ship.y = groundY - 15;
-          ship.vy = -Math.max(45, Math.abs(ship.vy) * 0.4);
-          ship.vx *= 0.45;
-          ship.landed = false;
-          spawnParticles(w, ship.x, groundY, 12, '#fbbf24', 120, 0.45);
-          damageShip(w, finalDmg, 'TERRAIN IMPACT');
-        }
-      }
-
-      // 3. Player Pulse Laser
-      if (keys.fire && ship.fireCooldown <= 0) {
-        const cd = Math.max(0.14, 0.30 - (state.upgrades.laser - 1) * 0.035);
-        ship.fireCooldown = cd;
-        const bSpeed = 480;
-        const dmg = 10 + (state.upgrades.laser - 1) * 4;
-        w.bullets.push({
-          x: wrapX(ship.x + Math.cos(ship.angle) * 16),
-          y: ship.y + Math.sin(ship.angle) * 16,
-          vx: ship.vx * 0.35 + Math.cos(ship.angle) * bSpeed,
-          vy: ship.vy * 0.35 + Math.sin(ship.angle) * bSpeed,
-          friendly: true,
-          dmg,
-          life: 1.25
-        });
-        SoundFX.playLaser();
-      }
-
-      // 4. Update Surface Turrets (Telegraphed, Strategic Shots)
-      for (const t of w.turrets) {
-        if (t.hitFlash > 0) t.hitFlash -= dt;
-        const dx = deltaX(t.x, ship.x);
-        const dy = ship.y - (t.y - 10);
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < 440 && dy < 15) {
-          const targetAngle = Math.atan2(dy, dx);
-          t.aimAngle += angleDiff(targetAngle, t.aimAngle) * Math.min(1, dt * 3.5);
-          if (t.cooldown > 0) {
-            t.cooldown -= dt;
-            t.charge = 0;
-          } else {
-            // Telegraph shot with visible charge-up line before firing
-            t.charge += dt * 1.05;
-            if (t.charge >= 1) {
-              t.charge = 0;
-              t.cooldown = Math.max(2.0, 3.8 - w.sys.threat * 0.3);
-              const spd = 225;
-              w.bullets.push({
-                x: wrapX(t.x + Math.cos(t.aimAngle) * 16),
-                y: t.y - 12 + Math.sin(t.aimAngle) * 16,
-                vx: Math.cos(t.aimAngle) * spd,
-                vy: Math.sin(t.aimAngle) * spd,
-                friendly: false,
-                dmg: 10 + w.sys.threat * 2,
-                life: 2.2
-              });
-              SoundFX.playLaser();
-            }
-          }
-        } else {
-          t.charge = Math.max(0, t.charge - dt * 2);
-        }
-      }
-
-      // 5. Update Patrol Raiders (Higher-threat systems only)
-      for (const r of w.raiders) {
-        if (r.hitFlash > 0) r.hitFlash -= dt;
-        const dx = deltaX(r.x, ship.x);
-        const dy = ship.y - r.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < 520) {
-          const desiredVx = Math.sign(dx || 1) * (82 + w.sys.threat * 8);
-          const desiredVy = Math.max(-70, Math.min(70, dy * 0.5));
-          r.vx += (desiredVx - r.vx) * dt * 1.4;
-          r.vy += (desiredVy - r.vy) * dt * 1.4;
-        } else {
-          r.vy += (Math.sin(w.time * 1.2 + r.x * 0.01) * 30 - r.vy) * dt;
-        }
-
-        r.x = wrapX(r.x + r.vx * dt);
-        r.y = Math.max(120, Math.min(getTerrainHeight(w, r.x) - 90, r.y + r.vy * dt));
-        r.angle = Math.atan2(r.vy, r.vx);
-
-        r.cooldown -= dt;
-        if (dist < 380 && r.cooldown <= 0) {
-          r.cooldown = 2.6 + Math.random() * 1.2;
-          const aim = Math.atan2(dy, dx);
-          w.bullets.push({
-            x: wrapX(r.x + Math.cos(aim) * 14),
-            y: r.y + Math.sin(aim) * 14,
-            vx: Math.cos(aim) * 250,
-            vy: Math.sin(aim) * 250,
-            friendly: false,
-            dmg: 12,
-            life: 2.0
-          });
-          SoundFX.playLaser();
-        }
-      }
-
-      // 6. Update Bullets & Collisions
-      for (let i = w.bullets.length - 1; i >= 0; i--) {
-        const b = w.bullets[i];
-        b.x = wrapX(b.x + b.vx * dt);
-        b.y += b.vy * dt;
-        b.life -= dt;
-
-        if (b.life <= 0 || b.y < 10 || b.y >= getTerrainHeight(w, b.x)) {
-          if (b.y >= getTerrainHeight(w, b.x)) {
-            spawnParticles(w, b.x, b.y, 4, b.friendly ? '#38bdf8' : '#fb7185', 70, 0.25);
-          }
-          w.bullets.splice(i, 1);
-          continue;
-        }
-
-        if (b.friendly) {
-          let hit = false;
-
-          // Check Oid Factories
-          for (const fac of w.factories) {
-            if (fac.destroyed) continue;
-            if (Math.abs(deltaX(b.x, fac.x)) < 26 && b.y > fac.y - 34 && b.y < fac.y + 4) {
-              fac.hp -= b.dmg;
-              fac.hitFlash = 0.12;
-              spawnParticles(w, b.x, b.y, 6, '#fbbf24', 110, 0.35);
-              hit = true;
-              if (fac.hp <= 0) {
-                fac.destroyed = true;
-                SoundFX.playExplosion();
-                spawnParticles(w, fac.x, fac.y - 16, 28, '#fbbf24', 190, 0.7);
-                spawnParticles(w, fac.x, fac.y - 16, 16, '#34d399', 140, 0.6);
-                // Release trapped stick-men Oids!
-                for (let k = 0; k < fac.oidsInside; k++) {
-                  const ox = wrapX(fac.x + (k - (fac.oidsInside - 1) / 2) * 20);
-                  w.oids.push({
-                    x: ox,
-                    homeX: fac.padX,
-                    y: getTerrainHeight(w, ox),
-                    dir: (k % 2 === 0 ? 1 : -1),
-                    wanderTimer: 1 + Math.random(),
-                    anim: Math.random() * 8,
-                    waving: true,
-                    running: false,
-                    callTimer: 0
-                  });
-                }
-                showToast(`FACTORY BREACHED! ${fac.oidsInside} STICK-MEN OIDS FREED!`);
-              }
-              break;
-            }
-          }
-
-          // Check Turrets
-          if (!hit) {
-            for (let ti = w.turrets.length - 1; ti >= 0; ti--) {
-              const t = w.turrets[ti];
-              if (Math.abs(deltaX(b.x, t.x)) < 16 && Math.abs(b.y - (t.y - 8)) < 16) {
-                t.hp -= b.dmg;
-                t.hitFlash = 0.12;
-                spawnParticles(w, b.x, b.y, 6, '#fb7185', 110, 0.3);
-                hit = true;
-                if (t.hp <= 0) {
-                  w.turrets.splice(ti, 1);
-                  w.sortieKills++;
-                  SoundFX.playExplosion();
-                  spawnParticles(w, t.x, t.y - 8, 20, '#f43f5e', 160, 0.6);
-                }
-                break;
-              }
-            }
-          }
-
-          // Check Raiders
-          if (!hit) {
-            for (let ri = w.raiders.length - 1; ri >= 0; ri--) {
-              const r = w.raiders[ri];
-              if (Math.hypot(deltaX(b.x, r.x), b.y - r.y) < 18) {
-                r.hp -= b.dmg;
-                r.hitFlash = 0.12;
-                spawnParticles(w, b.x, b.y, 6, '#fb7185', 110, 0.3);
-                hit = true;
-                if (r.hp <= 0) {
-                  w.raiders.splice(ri, 1);
-                  w.sortieKills++;
-                  SoundFX.playExplosion();
-                  spawnParticles(w, r.x, r.y, 24, '#fbbf24', 180, 0.65);
-                  // Drop scoopable salvage crate
-                  w.salvage.push({
-                    x: r.x,
-                    y: r.y,
-                    vy: 25,
-                    rot: 0,
-                    value: 60 + w.sys.threat * 25
-                  });
-                }
-                break;
-              }
-            }
-          }
-
-          if (hit) w.bullets.splice(i, 1);
-        } else {
-          // Enemy bolt vs Player Ship
-          if (Math.hypot(deltaX(b.x, ship.x), b.y - ship.y) < (ship.shieldActive ? 22 : 14)) {
-            w.bullets.splice(i, 1);
-            if (ship.shieldActive) {
-              ship.energy = Math.max(0, ship.energy - b.dmg * 1.4);
-              spawnParticles(w, b.x, b.y, 8, '#34d399', 110, 0.35);
-              SoundFX.playHit();
-            } else {
-              damageShip(w, b.dmg, 'ENEMY FIRE');
-            }
-          }
-        }
-      }
-
-      // 7. Update Factory Hit Flashes
-      for (const fac of w.factories) {
-        if (fac.hitFlash > 0) fac.hitFlash -= dt;
-      }
-
-      // 8. Update Stick-Men Oids (Wave when overhead, sprint to ship when landed!)
-      const bayHasRoom = ship.oidsOnBoard < getMaxOids();
-      for (let i = w.oids.length - 1; i >= 0; i--) {
-        const oid = w.oids[i];
-        const dxToShip = deltaX(oid.x, ship.x);
-        const distToShip = Math.hypot(dxToShip, ship.y - oid.y);
-
-        if (ship.landed && bayHasRoom && Math.abs(dxToShip) < 260 && Math.abs(ship.y - oid.y) < 60) {
-          // Sprint toward landed Cobra Mk-III!
-          oid.running = true;
-          oid.waving = true;
-          const runDir = Math.sign(dxToShip || 1);
-          oid.x = wrapX(oid.x + runDir * 56 * dt);
-          oid.y = getTerrainHeight(w, oid.x);
-          oid.anim += dt * 16;
-
-          if (Math.abs(deltaX(oid.x, ship.x)) < 18) {
-            w.oids.splice(i, 1);
-            ship.oidsOnBoard++;
-            SoundFX.playOidRescue();
-            spawnParticles(w, ship.x, ship.y, 10, '#34d399', 90, 0.4);
-            if (ship.oidsOnBoard >= getMaxOids()) {
-              showToast('OID BAY FULL! ASCEND PAST ORBITAL LINE TO DOCK');
-            } else {
-              showToast(`STICK-MAN OID ABOARD! (${ship.oidsOnBoard}/${getMaxOids()})`);
-            }
-          }
-        } else if (distToShip < 280) {
-          // Stop and wave arms at overhead ship
-          oid.running = false;
-          oid.waving = true;
-          oid.anim += dt * 7;
-        } else {
-          // Calmly wander near home beacon/pad
-          oid.running = false;
-          oid.waving = false;
-          oid.wanderTimer -= dt;
-          if (oid.wanderTimer <= 0) {
-            oid.wanderTimer = 1.5 + Math.random() * 2;
-            const dHome = deltaX(oid.x, oid.homeX);
-            oid.dir = Math.abs(dHome) > 55 ? Math.sign(dHome) : (Math.random() < 0.5 ? 1 : -1);
-          }
-          oid.x = wrapX(oid.x + oid.dir * 16 * dt);
-          oid.y = getTerrainHeight(w, oid.x);
-          oid.anim += dt * 5;
-        }
-      }
-
-      // 9. Update Salvage Crates
-      for (let i = w.salvage.length - 1; i >= 0; i--) {
-        const s = w.salvage[i];
-        s.rot += dt * 1.8;
-        const gy = getTerrainHeight(w, s.x) - 10;
-        if (s.y < gy) s.y = Math.min(gy, s.y + s.vy * dt);
-
-        if (Math.hypot(deltaX(s.x, ship.x), s.y - ship.y) < 30) {
-          w.sortieSalvageCR += s.value;
-          w.salvage.splice(i, 1);
-          SoundFX.playOidRescue();
-          showToast(`SALVAGE SCOOPED: +${s.value} CR`);
-        }
-      }
-
-      // 10. Particles & Smooth Camera Tracking
-      updateParticles(w, dt);
-
-      const cw = canvas.clientWidth || 800;
-      const ch = canvas.clientHeight || 500;
-      const targetCamX = ship.x - cw * 0.5 + ship.vx * 0.25;
-      const targetCamY = Math.max(0, Math.min(WORLD_HEIGHT - ch, ship.y - ch * 0.45));
-      w.cameraX = wrapX(w.cameraX + deltaX(w.cameraX, targetCamX) * Math.min(1, dt * 6));
-      w.cameraY += (targetCamY - w.cameraY) * Math.min(1, dt * 6);
     }
 
     function updateParticles(w, dt) {
@@ -1384,74 +1055,468 @@
       }
     }
 
-    function damageShip(w, amount, reason) {
+    function damageShip(w, amount, reason = 'Impact') {
       const ship = w.ship;
-      if (ship.invulnTimer > 0 || ship.dead || amount <= 0) return;
+      if (ship.dead || ship.invulnTimer > 0) return;
+
+      if (ship.shieldActive && ship.energy > 5) {
+        const absorbed = Math.min(ship.energy, amount * 1.4);
+        ship.energy = Math.max(0, ship.energy - absorbed);
+        spawnParticles(w, ship.x, ship.y, 10, '#34d399', 90, 0.35);
+        SoundFX.playHit();
+        return;
+      }
+
       state.hull = Math.max(0, state.hull - amount);
-      ship.invulnTimer = 0.55;
+      ship.invulnTimer = 0.45;
+      spawnParticles(w, ship.x, ship.y, 14, '#f43f5e', 130, 0.45);
       SoundFX.playHit();
 
       if (state.hull <= 0) {
         ship.dead = true;
         SoundFX.setThrust(false);
         SoundFX.playExplosion();
-        spawnParticles(w, ship.x, ship.y, 40, '#f43f5e', 220, 0.9);
-        spawnParticles(w, ship.x, ship.y, 25, '#fbbf24', 160, 0.8);
-
+        spawnParticles(w, ship.x, ship.y, 45, '#fbbf24', 190, 1.0);
+        spawnParticles(w, ship.x, ship.y, 35, '#f43f5e', 140, 0.9);
         setTimeout(() => {
-          const towFee = Math.min(state.credits, 75);
-          state.credits -= towFee;
-          state.hull = Math.round(state.maxHull * 0.65);
           showFlightModal(
-            'HULL BREACHED',
-            `Your Cobra Mk-III was lost to ${reason}. Escape pod recovered by ${w.sys.name} Coriolis Station (Recovery fee: ${towFee} CR).`,
-            'RETURN TO STATION',
-            () => enterStation(null)
+            'COBRA MK-III DESTROYED',
+            `${reason} breached your hull! Escape pod recovered you to ${w.sys.name} Coriolis Station. Emergency hull rebuild applied (50% hull, rescued Oids lost).`,
+            () => {
+              state.hull = Math.round(state.maxHull * 0.5);
+              returnToStation(null);
+            }
           );
-        }, 700);
+        }, 900);
       }
     }
 
     function completeSortie(w) {
       SoundFX.setThrust(false);
       SoundFX.playDock();
+      const dip = getDiplomacy(w.sys.id);
+      const effectiveBounty = Math.round(w.sys.oidBounty * (dip.bountyBonus ? 1.3 : 1));
+      const oidPay = w.ship.oidsOnBoard * effectiveBounty;
+      const totalEarned = oidPay + w.sortieSalvageCR;
 
-      const oids = w.ship.oidsOnBoard;
-      const oidPay = oids * w.sys.oidBounty;
-      const killPay = w.sortieKills * 45;
-      const salvagePay = w.sortieSalvageCR;
-      const totalPay = oidPay + killPay + salvagePay;
-
-      state.credits += totalPay;
-      state.totalRescuedOids += oids;
+      state.credits += totalEarned;
+      state.totalOidsRescued += w.ship.oidsOnBoard;
       state.totalKills += w.sortieKills;
 
-      enterStation({
-        system: w.sys.name,
-        oids,
+      const debrief = {
+        sysName: w.sys.name,
+        oids: w.ship.oidsOnBoard,
         oidPay,
+        salvage: w.sortieSalvageCR,
         kills: w.sortieKills,
-        killPay,
-        salvagePay,
-        totalPay
-      });
+        totalEarned
+      };
+      returnToStation(debrief);
+    }
+
+    function updatePlanet(dt) {
+      const w = state.world;
+      if (!w) return;
+      const ship = w.ship;
+      w.time += dt;
+
+      if (ship.dead) {
+        updateParticles(w, dt);
+        return;
+      }
+
+      if (ship.invulnTimer > 0) ship.invulnTimer -= dt;
+      if (ship.fireCooldown > 0) ship.fireCooldown -= dt;
+
+      // 1. Ship Controls, Gravity & Shield Auto-Level Stabilizer
+      const rotSpeed = 2.6 + (state.upgrades.thruster - 1) * 0.25;
+      const thrustPower = 195 + (state.upgrades.thruster - 1) * 26;
+      const gravityAccel = w.sys.gravity * 92;
+
+      if (!ship.landed) {
+        if (input.left) ship.angle -= rotSpeed * dt;
+        if (input.right) ship.angle += rotSpeed * dt;
+      }
+
+      // Shield & Auto-Level Stabilizer
+      ship.shieldActive = input.shield && ship.energy > 2;
+      if (ship.shieldActive) {
+        ship.energy = Math.max(0, ship.energy - 14 * dt);
+        // Smoothly level ship upright (-PI/2) and dampen horizontal drift
+        let angleDiff = -Math.PI / 2 - ship.angle;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+        ship.angle += angleDiff * Math.min(1, dt * (3.8 + state.upgrades.shield * 0.6));
+        ship.vx *= Math.pow(0.28, dt);
+        if (ship.vy > 48) ship.vy *= Math.pow(0.4, dt);
+      } else {
+        ship.energy = Math.min(ship.maxEnergy, ship.energy + (12 + state.upgrades.shield * 2.5) * dt);
+      }
+
+      // Main Thruster
+      const thrusting = input.thrust && ship.fuel > 0;
+      SoundFX.setThrust(thrusting);
+      if (thrusting) {
+        ship.landed = false;
+        ship.vx += Math.cos(ship.angle) * thrustPower * dt;
+        ship.vy += Math.sin(ship.angle) * thrustPower * dt;
+        ship.fuel = Math.max(0, ship.fuel - 2.6 * dt);
+
+        if (Math.random() < 0.7) {
+          const bx = ship.x - Math.cos(ship.angle) * 14;
+          const by = ship.y - Math.sin(ship.angle) * 14;
+          w.particles.push({
+            x: wrapX(bx),
+            y: by,
+            vx: ship.vx - Math.cos(ship.angle) * (80 + Math.random() * 50) + (Math.random() - 0.5) * 25,
+            vy: ship.vy - Math.sin(ship.angle) * (80 + Math.random() * 50) + (Math.random() - 0.5) * 25,
+            life: 0.28,
+            maxLife: 0.28,
+            color: Math.random() < 0.5 ? '#fbbf24' : '#38bdf8',
+            size: 2.2
+          });
+        }
+      }
+
+      // Apply gravity & gentle atmospheric drag
+      if (!ship.landed) {
+        ship.vy += gravityAccel * dt;
+        ship.vx *= Math.pow(0.84, dt);
+        ship.vy *= Math.pow(0.92, dt);
+
+        const speed = Math.hypot(ship.vx, ship.vy);
+        const maxSpeed = 240;
+        if (speed > maxSpeed) {
+          ship.vx = (ship.vx / speed) * maxSpeed;
+          ship.vy = (ship.vy / speed) * maxSpeed;
+        }
+
+        ship.x = wrapX(ship.x + ship.vx * dt);
+        ship.y += ship.vy * dt;
+      }
+
+      // Firing Pulse Laser
+      if (input.fire && ship.fireCooldown <= 0) {
+        ship.fireCooldown = Math.max(0.14, 0.28 - (state.upgrades.laser - 1) * 0.035);
+        const boltSpeed = 460;
+        w.bullets.push({
+          x: wrapX(ship.x + Math.cos(ship.angle) * 16),
+          y: ship.y + Math.sin(ship.angle) * 16,
+          vx: ship.vx * 0.35 + Math.cos(ship.angle) * boltSpeed,
+          vy: ship.vy * 0.35 + Math.sin(ship.angle) * boltSpeed,
+          friendly: true,
+          dmg: 14 + (state.upgrades.laser - 1) * 6,
+          life: 1.15
+        });
+        SoundFX.playLaser();
+      }
+
+      // 2. Terrain Collision & Tactical Landing Logic
+      const groundY = getTerrainHeight(w, ship.x);
+      if (ship.y + 12 >= groundY) {
+        const slope = getTerrainSlope(w, ship.x);
+        let uprightErr = Math.abs(Math.atan2(Math.sin(ship.angle + Math.PI / 2), Math.cos(ship.angle + Math.PI / 2)));
+        const impactSpeed = Math.hypot(ship.vx, ship.vy);
+
+        const safeLanding = (impactSpeed < 105 || ship.shieldActive) && uprightErr < 0.55 && slope < 0.35;
+        if (safeLanding) {
+          ship.y = groundY - 12;
+          ship.vx = 0;
+          ship.vy = 0;
+          ship.angle = -Math.PI / 2;
+          ship.landed = true;
+        } else {
+          ship.y = groundY - 14;
+          ship.vy = -Math.abs(ship.vy) * 0.45 - 35;
+          ship.vx *= 0.6;
+          damageShip(w, Math.min(28, 10 + impactSpeed * 0.12), 'Hard terrain impact');
+        }
+      }
+
+      // 3. Orbital Extraction Check
+      if (ship.y < ORBIT_Y) {
+        ship.y = Math.max(24, ship.y);
+        w.orbitProgress += dt * 0.85;
+        if (w.orbitProgress >= 1) {
+          completeSortie(w);
+          return;
+        }
+      } else {
+        w.orbitProgress = Math.max(0, w.orbitProgress - dt * 1.4);
+      }
+
+      // 4. Update Surface Turrets (respects UPCOM Turret Truce!)
+      const dip = getDiplomacy(w.sys.id);
+      for (const t of w.turrets) {
+        if (t.destroyed) continue;
+        if (t.hitFlash > 0) t.hitFlash -= dt;
+
+        const dx = deltaX(t.x, ship.x);
+        const dy = ship.y - (t.y - 10);
+        const dist = Math.hypot(dx, dy);
+
+        if (dip.truce) {
+          t.charge = 0;
+          continue;
+        }
+
+        if (dist < 420 && dy < 15) {
+          t.aimAngle = Math.atan2(dy, dx);
+          if (t.charge > 0) {
+            t.charge -= dt;
+            if (t.charge <= 0) {
+              w.bullets.push({
+                x: wrapX(t.x + Math.cos(t.aimAngle) * 14),
+                y: t.y - 10 + Math.sin(t.aimAngle) * 14,
+                vx: Math.cos(t.aimAngle) * 215,
+                vy: Math.sin(t.aimAngle) * 215,
+                friendly: false,
+                dmg: 12 + w.sys.threat * 2,
+                life: 2.2
+              });
+              SoundFX.playLaser();
+              t.cooldown = Math.max(2.1, 3.6 - w.sys.threat * 0.28);
+            }
+          } else {
+            t.cooldown -= dt;
+            if (t.cooldown <= 0) {
+              t.charge = 0.75; // Telegraphed warning laser before firing
+            }
+          }
+        } else {
+          t.charge = 0;
+        }
+      }
+
+      // 5. Update Alien Attackers (Patrol Interceptors)
+      for (const r of w.raiders) {
+        if (r.hitFlash > 0) r.hitFlash -= dt;
+        const dx = deltaX(r.x, ship.x);
+        const dy = ship.y - r.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 560) {
+          const desiredVx = Math.sign(dx || 1) * (82 + w.sys.threat * 8);
+          const desiredVy = Math.max(-75, Math.min(75, dy * 0.55));
+          r.vx += (desiredVx - r.vx) * dt * 1.4;
+          r.vy += (desiredVy - r.vy) * dt * 1.4;
+        } else {
+          r.vy += (Math.sin(w.time * 1.3 + r.x * 0.01) * 32 - r.vy) * dt;
+        }
+
+        r.x = wrapX(r.x + r.vx * dt);
+        r.y = Math.max(96, Math.min(getTerrainHeight(w, r.x) - 65, r.y + r.vy * dt));
+        r.angle = Math.atan2(r.vy, r.vx);
+
+        r.cooldown -= dt;
+        if (dist < 420 && r.cooldown <= 0) {
+          r.cooldown = Math.max(1.8, 3.0 - w.sys.threat * 0.25) + Math.random() * 1.0;
+          const aim = Math.atan2(dy, dx);
+          w.bullets.push({
+            x: wrapX(r.x + Math.cos(aim) * 14),
+            y: r.y + Math.sin(aim) * 14,
+            vx: Math.cos(aim) * 245,
+            vy: Math.sin(aim) * 245,
+            friendly: false,
+            dmg: 10 + w.sys.threat * 2,
+            life: 2.1
+          });
+          SoundFX.playLaser();
+        }
+      }
+
+      // 6. Update Bullets & Collisions
+      for (let i = w.bullets.length - 1; i >= 0; i--) {
+        const b = w.bullets[i];
+        b.x = wrapX(b.x + b.vx * dt);
+        b.y += b.vy * dt;
+        b.life -= dt;
+
+        if (b.life <= 0 || b.y > getTerrainHeight(w, b.x) || b.y < 0) {
+          if (b.y > getTerrainHeight(w, b.x)) {
+            spawnParticles(w, b.x, b.y, 4, b.friendly ? '#38bdf8' : '#fb7185', 60, 0.25);
+          }
+          w.bullets.splice(i, 1);
+          continue;
+        }
+
+        if (b.friendly) {
+          let hit = false;
+
+          // Check Factories
+          for (const fac of w.factories) {
+            if (fac.destroyed) continue;
+            if (Math.abs(deltaX(b.x, fac.x)) < fac.w * 0.55 && b.y > fac.y - fac.h && b.y < fac.y + 4) {
+              fac.hp -= b.dmg;
+              fac.hitFlash = 0.14;
+              spawnParticles(w, b.x, b.y, 6, '#fbbf24', 90, 0.3);
+              hit = true;
+              if (fac.hp <= 0) {
+                fac.destroyed = true;
+                SoundFX.playExplosion();
+                spawnParticles(w, fac.x, fac.y - 14, 28, '#fbbf24', 150, 0.75);
+                for (let k = 0; k < fac.oidsInside; k++) {
+                  const ox = wrapX(fac.x + (k - 1) * 18);
+                  w.oids.push({
+                    x: ox,
+                    y: getTerrainHeight(w, ox),
+                    vx: (k - 1) * 18,
+                    phase: Math.random() * Math.PI * 2,
+                    waveTimer: 0
+                  });
+                }
+                showToast(`OID FACTORY BREACHED! ${fac.oidsInside} STICK-MEN OIDS FREED!`, 'text-emerald-300');
+              }
+              break;
+            }
+          }
+
+          // Check Turrets
+          if (!hit) {
+            for (const t of w.turrets) {
+              if (t.destroyed) continue;
+              if (Math.abs(deltaX(b.x, t.x)) < 16 && Math.abs(b.y - (t.y - 8)) < 16) {
+                t.hp -= b.dmg;
+                t.hitFlash = 0.14;
+                hit = true;
+                if (t.hp <= 0) {
+                  t.destroyed = true;
+                  w.sortieKills++;
+                  SoundFX.playExplosion();
+                  spawnParticles(w, t.x, t.y - 8, 18, '#fb7185', 120, 0.55);
+                }
+                break;
+              }
+            }
+          }
+
+          // Check Alien Attackers
+          if (!hit) {
+            for (let ri = w.raiders.length - 1; ri >= 0; ri--) {
+              const r = w.raiders[ri];
+              if (Math.abs(deltaX(b.x, r.x)) < 20 && Math.abs(b.y - r.y) < 16) {
+                r.hp -= b.dmg;
+                r.hitFlash = 0.14;
+                hit = true;
+                if (r.hp <= 0) {
+                  w.sortieKills++;
+                  SoundFX.playExplosion();
+                  spawnParticles(w, r.x, r.y, 24, '#f43f5e', 145, 0.65);
+                  w.salvage.push({
+                    x: r.x,
+                    y: r.y,
+                    vy: 12,
+                    value: 45 + w.sys.threat * 20,
+                    life: 24
+                  });
+                  w.raiders.splice(ri, 1);
+                }
+                break;
+              }
+            }
+          }
+
+          if (hit) w.bullets.splice(i, 1);
+        } else {
+          // Enemy bolt hitting player ship
+          if (Math.abs(deltaX(b.x, ship.x)) < 16 && Math.abs(b.y - ship.y) < 16) {
+            damageShip(w, b.dmg, 'Enemy weapon fire');
+            w.bullets.splice(i, 1);
+          }
+        }
+      }
+
+      // 7. Update Stick-Men Oids (Sprint to landed ship, wave at overhead ship)
+      const maxOids = getMaxOids();
+      for (let i = w.oids.length - 1; i >= 0; i--) {
+        const oid = w.oids[i];
+        oid.waveTimer += dt;
+        const dx = deltaX(oid.x, ship.x);
+        const dist = Math.hypot(dx, ship.y - oid.y);
+
+        if (ship.landed && Math.abs(dx) < 260 && ship.oidsOnBoard < maxOids) {
+          oid.vx = Math.sign(dx || 1) * 58;
+          oid.phase += dt * 14;
+        } else {
+          oid.vx *= Math.pow(0.15, dt);
+          if (dist < 220) oid.phase += dt * 6;
+        }
+
+        oid.x = wrapX(oid.x + oid.vx * dt);
+        oid.y = getTerrainHeight(w, oid.x);
+
+        if (ship.landed && Math.abs(deltaX(oid.x, ship.x)) < 22 && ship.oidsOnBoard < maxOids) {
+          ship.oidsOnBoard++;
+          SoundFX.playOidRescue();
+          spawnParticles(w, ship.x, ship.y, 10, '#4ade80', 80, 0.4);
+          w.oids.splice(i, 1);
+          showToast(`OID ABOARD! (${ship.oidsOnBoard}/${maxOids})`, 'text-emerald-300');
+        }
+      }
+
+      // 8. Update Floating Salvage Crates
+      for (let i = w.salvage.length - 1; i >= 0; i--) {
+        const s = w.salvage[i];
+        s.life -= dt;
+        const gy = getTerrainHeight(w, s.x) - 8;
+        if (s.y < gy) s.y += s.vy * dt;
+
+        if (Math.abs(deltaX(s.x, ship.x)) < 26 && Math.abs(s.y - ship.y) < 26) {
+          w.sortieSalvageCR += s.value;
+          SoundFX.playOidRescue();
+          showToast(`SALVAGE SCOOPED: +${s.value} CR`, 'text-amber-300');
+          w.salvage.splice(i, 1);
+          continue;
+        }
+        if (s.life <= 0) w.salvage.splice(i, 1);
+      }
+
+      // 9. Factory Hit Flash decay
+      for (const fac of w.factories) {
+        if (fac.hitFlash > 0) fac.hitFlash -= dt;
+      }
+
+      // 10. Particles & Smooth Defender-Style Panoramic Camera Tracking
+      updateParticles(w, dt);
+
+      const cw = canvas.clientWidth || 800;
+      const ch = canvas.clientHeight || 500;
+      const targetCamX = ship.x - cw * 0.5 + ship.vx * 0.65;
+      const maxCamY = Math.max(0, WORLD_HEIGHT - ch);
+      const targetCamY = Math.max(0, Math.min(maxCamY, ship.y - ch * 0.42));
+      w.cameraX = wrapX(w.cameraX + deltaX(w.cameraX, targetCamX) * Math.min(1, dt * 5.5));
+      w.cameraY += (targetCamY - w.cameraY) * Math.min(1, dt * 6);
     }
 
     // ----------------------------------------------------------------------------
-    // 6. CANVAS SETUP & RENDERING ENGINE
+    // 5. CANVAS RENDERING (PLANET, HUD, WITCHSPACE HYPERSPACE)
     // ----------------------------------------------------------------------------
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
     function resizeCanvas() {
       const frame = document.getElementById('viewportFrame');
-      if (!frame) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = frame.clientWidth;
-      const ch = frame.clientHeight;
-      canvas.width = Math.floor(cw * dpr);
-      canvas.height = Math.floor(ch * dpr);
+      const w = frame.clientWidth;
+      const h = frame.clientHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawBar(x, y, w, h, ratio, color, label) {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillRect(x + 34, y, w, h);
+      ctx.fillStyle = color;
+      ctx.fillRect(x + 34, y, w * clamped, h);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 34, y, w, h);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px "Share Tech Mono", monospace';
+      ctx.fillText(label, x, y + h - 1);
     }
 
     function renderFrame() {
@@ -1463,309 +1528,305 @@
         return;
       }
 
-      if ((state.mode !== 'planet' && state.mode !== 'paused') || !planetWorld) {
-        renderStationBackdrop(cw, ch);
+      if (state.mode !== 'planet' || !state.world) {
+        // Ambient deep space backdrop behind Title / Coriolis Station
+        ctx.fillStyle = '#030712';
+        ctx.fillRect(0, 0, cw, ch);
+        const t = performance.now() * 0.0004;
+        for (let i = 0; i < 65; i++) {
+          const sx = ((i * 197.3 + t * (12 + (i % 5) * 6)) % cw + cw) % cw;
+          const sy = (i * 89.7) % ch;
+          ctx.fillStyle = `rgba(186, 230, 253, ${0.25 + (i % 4) * 0.18})`;
+          ctx.fillRect(sx, sy, (i % 3 === 0) ? 2 : 1, (i % 3 === 0) ? 2 : 1);
+        }
         return;
       }
 
-      const w = planetWorld;
+      const w = state.world;
       const ship = w.ship;
+      const dip = getDiplomacy(w.sys.id);
 
-      // Helper to project circular world X into screen X
-      const toScreenX = (wx) => deltaX(w.cameraX, wx);
+      const toScreenX = (wx) => {
+        const dx = deltaX(w.cameraX, wx);
+        return dx < -200 ? dx + WORLD_WIDTH : dx;
+      };
       const toScreenY = (wy) => wy - w.cameraY;
 
-      // 1. Planetary Sky Gradient
+      // 1. Sky Gradient
       const skyGrad = ctx.createLinearGradient(0, 0, 0, ch);
       skyGrad.addColorStop(0, w.sys.skyTop);
       skyGrad.addColorStop(1, w.sys.skyBot);
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, cw, ch);
 
-      // 2. Parallax Starfield
-      for (const s of w.stars) {
-        const sx = wrapX(s.x - w.cameraX * 0.35);
-        const sy = s.y - w.cameraY * 0.25;
-        if (sx >= 0 && sx <= cw && sy >= 54 && sy <= ch) {
-          ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
-          ctx.fillRect(sx, sy, s.size, s.size);
+      // 2. Parallax Stars
+      for (const st of w.stars) {
+        const sx = wrapX(st.x - w.cameraX * 0.35);
+        if (sx <= cw) {
+          ctx.fillStyle = `rgba(226, 232, 240, ${st.alpha})`;
+          ctx.fillRect(sx, st.y - w.cameraY * 0.25, st.size, st.size);
         }
       }
 
-      // 3. Orbital Escape Line (Fly above to dock at Coriolis Station)
+      // 3. Orbital Escape Line
       const orbitScreenY = toScreenY(ORBIT_Y);
-      if (orbitScreenY > 45 && orbitScreenY < ch) {
+      if (orbitScreenY > 56 && orbitScreenY < ch) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
-        ctx.setLineDash([10, 8]);
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+        ctx.setLineDash([8, 8]);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(0, orbitScreenY);
         ctx.lineTo(cw, orbitScreenY);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(34, 211, 238, 0.85)';
-        ctx.font = 'bold 11px "Orbitron", sans-serif';
-        ctx.fillText('▲ ORBITAL ESCAPE LINE — DOCK AT CORIOLIS STATION ▲', 18, orbitScreenY - 8);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.7)';
+        ctx.font = '10px "Share Tech Mono", monospace';
+        ctx.fillText('▲ ORBITAL ESCAPE LINE — CLIMB ABOVE TO DOCK WITH CORIOLIS STATION ▲', 14, orbitScreenY - 6);
         ctx.restore();
       }
 
-      // 4. Planetary Surface Polygon
+      // 4. Planetary Terrain Polygon
+      ctx.save();
       ctx.beginPath();
       const startSeg = Math.floor(w.cameraX / SEG_WIDTH) - 1;
-      const visibleSegs = Math.ceil(cw / SEG_WIDTH) + 3;
+      const segsOnScreen = Math.ceil(cw / SEG_WIDTH) + 3;
       let firstX = 0;
-      let lastX = cw;
-
-      for (let i = 0; i <= visibleSegs; i++) {
-        const segIdx = ((startSeg + i) % TERRAIN_SEGMENTS + TERRAIN_SEGMENTS) % TERRAIN_SEGMENTS;
-        const wx = (startSeg + i) * SEG_WIDTH;
-        const sx = wx - w.cameraX;
-        const sy = toScreenY(w.heights[segIdx]);
-        if (i === 0) {
+      for (let s = 0; s <= segsOnScreen; s++) {
+        const idx = ((startSeg + s) % TERRAIN_SEGMENTS + TERRAIN_SEGMENTS) % TERRAIN_SEGMENTS;
+        const sx = (startSeg + s) * SEG_WIDTH - w.cameraX;
+        const sy = toScreenY(w.heights[idx]);
+        if (s === 0) {
           firstX = sx;
           ctx.moveTo(sx, sy);
         } else {
           ctx.lineTo(sx, sy);
         }
-        lastX = sx;
       }
-
-      ctx.lineTo(lastX, ch + 40);
+      ctx.lineTo(firstX + segsOnScreen * SEG_WIDTH + SEG_WIDTH, ch + 40);
       ctx.lineTo(firstX, ch + 40);
       ctx.closePath();
       ctx.fillStyle = w.sys.groundColor;
       ctx.fill();
 
-      // Surface Top Rim Highlight
+      // Glowing surface ridge
       ctx.beginPath();
-      for (let i = 0; i <= visibleSegs; i++) {
-        const segIdx = ((startSeg + i) % TERRAIN_SEGMENTS + TERRAIN_SEGMENTS) % TERRAIN_SEGMENTS;
-        const wx = (startSeg + i) * SEG_WIDTH;
-        const sx = wx - w.cameraX;
-        const sy = toScreenY(w.heights[segIdx]);
-        if (i === 0) ctx.moveTo(sx, sy);
+      for (let s = 0; s <= segsOnScreen; s++) {
+        const idx = ((startSeg + s) % TERRAIN_SEGMENTS + TERRAIN_SEGMENTS) % TERRAIN_SEGMENTS;
+        const sx = (startSeg + s) * SEG_WIDTH - w.cameraX;
+        const sy = toScreenY(w.heights[idx]);
+        if (s === 0) ctx.moveTo(sx, sy);
         else ctx.lineTo(sx, sy);
       }
       ctx.strokeStyle = w.sys.surfaceStroke;
       ctx.lineWidth = 2.2;
       ctx.stroke();
+      ctx.restore();
 
-      // 5. Oid Factories
-      for (const fac of w.factories) {
-        const sx = toScreenX(fac.x);
-        const sy = toScreenY(fac.y);
-        if (sx < -100 || sx > cw + 100) continue;
-
-        if (!fac.destroyed) {
-          // Intact Oid Factory Complex
-          ctx.fillStyle = fac.hitFlash > 0 ? '#ffffff' : '#1e293b';
-          ctx.strokeStyle = '#fbbf24';
-          ctx.lineWidth = 2;
-          ctx.fillRect(sx - 24, sy - 30, 48, 30);
-          ctx.strokeRect(sx - 24, sy - 30, 48, 30);
-
-          // Glowing Oid Containment Windows
-          ctx.fillStyle = '#34d399';
-          ctx.fillRect(sx - 16, sy - 21, 8, 8);
-          ctx.fillRect(sx - 4, sy - 21, 8, 8);
-          ctx.fillRect(sx + 8, sy - 21, 8, 8);
-
-          // Factory HP Bar
-          const hpRatio = Math.max(0, fac.hp / fac.maxHp);
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-          ctx.fillRect(sx - 20, sy - 39, 40, 5);
-          ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(sx - 20, sy - 39, 40 * hpRatio, 5);
-        } else {
-          // Ruined Factory Base
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(sx - 20, sy - 6, 40, 6);
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(sx - 10, sy - 10, 20, 4);
-        }
-      }
-
-      // 5b. Stranded Distress Outposts (Landing Pad + Pulsing Beacon)
-      for (const op of (w.outposts || [])) {
+      // 5. Distress Outposts (Pulsing Emerald Landing Pads)
+      for (const op of w.outposts) {
         const sx = toScreenX(op.x);
         const sy = toScreenY(op.y);
-        if (sx < -100 || sx > cw + 100) continue;
+        if (sx < -80 || sx > cw + 80) continue;
 
-        // Flat rescue pad
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(sx - 44, sy - 4, 88, 6);
+        ctx.save();
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(sx - 44, sy - 3, 88, 6);
         ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(sx - 44, sy - 4);
-        ctx.lineTo(sx + 44, sy - 4);
-        ctx.stroke();
-
-        // Distress beacon mast
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(sx - 34, sy - 4);
-        ctx.lineTo(sx - 34, sy - 24);
-        ctx.stroke();
-
-        // Pulsing distress ring
-        const pulse = (w.time * 1.5) % 1;
-        ctx.strokeStyle = `rgba(52, 211, 153, ${1 - pulse})`;
         ctx.lineWidth = 1.5;
+        ctx.strokeRect(sx - 44, sy - 3, 88, 6);
+
+        // Pulsing beacon mast
+        ctx.strokeStyle = '#94a3b8';
         ctx.beginPath();
-        ctx.arc(sx - 34, sy - 26, 3 + pulse * 18, 0, Math.PI * 2);
+        ctx.moveTo(sx - 38, sy - 3);
+        ctx.lineTo(sx - 38, sy - 24);
+        ctx.stroke();
+
+        const pulse = (w.time * 2.2) % 1;
+        ctx.strokeStyle = `rgba(52, 211, 153, ${1 - pulse})`;
+        ctx.beginPath();
+        ctx.arc(sx - 38, sy - 24, 3 + pulse * 18, 0, Math.PI * 2);
         ctx.stroke();
         ctx.fillStyle = '#34d399';
         ctx.beginPath();
-        ctx.arc(sx - 34, sy - 26, 3, 0, Math.PI * 2);
+        ctx.arc(sx - 38, sy - 24, 3, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
 
-      // 6. Enemy Surface Turrets (with clear charge-up telegraph)
+      // 6. Oid Factories
+      for (const fac of w.factories) {
+        const sx = toScreenX(fac.x);
+        const sy = toScreenY(fac.y);
+        if (sx < -60 || sx > cw + 60) continue;
+
+        ctx.save();
+        if (fac.destroyed) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(sx - fac.w / 2, sy - 8, fac.w, 8);
+        } else {
+          ctx.fillStyle = fac.hitFlash > 0 ? '#ffffff' : '#334155';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          ctx.fillRect(sx - fac.w / 2, sy - fac.h, fac.w, fac.h);
+          ctx.strokeRect(sx - fac.w / 2, sy - fac.h, fac.w, fac.h);
+
+          // Glowing Oid containment windows
+          ctx.fillStyle = '#34d399';
+          for (let k = -1; k <= 1; k++) {
+            ctx.fillRect(sx + k * 14 - 4, sy - 20, 8, 10);
+          }
+
+          // Health bar if damaged
+          if (fac.hp < fac.maxHp) {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(sx - 22, sy - fac.h - 9, 44, 4);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(sx - 22, sy - fac.h - 9, 44 * (fac.hp / fac.maxHp), 4);
+          }
+        }
+        ctx.restore();
+      }
+
+      // 7. Surface Turrets
       for (const t of w.turrets) {
+        if (t.destroyed) continue;
         const sx = toScreenX(t.x);
         const sy = toScreenY(t.y);
         if (sx < -40 || sx > cw + 40) continue;
 
         ctx.save();
-        ctx.translate(sx, sy - 8);
-        // Telegraph targeting laser when charging a shot
-        if (t.charge > 0.05) {
-          ctx.strokeStyle = `rgba(251, 113, 133, ${0.25 + t.charge * 0.65})`;
+        // Telegraphed warning laser
+        if (t.charge > 0 && !dip.truce) {
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
           ctx.setLineDash([4, 4]);
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(0, -4);
-          ctx.lineTo(Math.cos(t.aimAngle) * 140, -4 + Math.sin(t.aimAngle) * 140);
+          ctx.moveTo(sx, sy - 10);
+          ctx.lineTo(sx + Math.cos(t.aimAngle) * 240, sy - 10 + Math.sin(t.aimAngle) * 240);
           ctx.stroke();
           ctx.setLineDash([]);
         }
-        // Turret barrel
-        ctx.strokeStyle = t.charge > 0.05 ? '#fef08a' : '#fb7185';
-        ctx.lineWidth = 3;
+
+        ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : (dip.truce ? '#0e7490' : '#4c0519');
+        ctx.strokeStyle = dip.truce ? '#22d3ee' : '#f43f5e';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(0, -4);
-        ctx.lineTo(Math.cos(t.aimAngle) * 16, -4 + Math.sin(t.aimAngle) * 16);
-        ctx.stroke();
-        // Turret base
-        ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : '#881337';
-        ctx.strokeStyle = '#f43f5e';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, 10, Math.PI, 0);
+        ctx.arc(sx, sy, 11, Math.PI, 0);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+
+        // Barrel
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 8);
+        ctx.lineTo(sx + Math.cos(t.aimAngle) * 16, sy - 8 + Math.sin(t.aimAngle) * 16);
         ctx.stroke();
         ctx.restore();
       }
 
-      // 7. Classic Oids Stick-Men (Animated Running Legs, Waving Arms & Callouts!)
+      // 8. Alien Attackers (Classic Defender-Lander / Elite Thargoid Wireframe Interceptors)
+      for (const r of w.raiders) {
+        const sx = toScreenX(r.x);
+        const sy = toScreenY(r.y);
+        if (sx < -45 || sx > cw + 45) continue;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(r.angle * 0.35);
+
+        ctx.fillStyle = r.hitFlash > 0 ? '#ffffff' : 'rgba(244, 63, 94, 0.28)';
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(18, 0);
+        ctx.lineTo(6, -10);
+        ctx.lineTo(-10, -12);
+        ctx.lineTo(-16, 0);
+        ctx.lineTo(-10, 12);
+        ctx.lineTo(6, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        const pulse = 3 + Math.sin(w.time * 10 + r.x) * 1.2;
+        ctx.fillStyle = r.hitFlash > 0 ? '#ffffff' : '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 9. Animated Stick-Men Oids
       for (const oid of w.oids) {
         const sx = toScreenX(oid.x);
         const sy = toScreenY(oid.y);
         if (sx < -30 || sx > cw + 30) continue;
 
-        const stride = oid.running ? Math.sin(oid.anim) * 5.5 : Math.sin(oid.anim) * 1.5;
-        const armWave = oid.waving ? Math.sin(oid.anim * 1.8) * 5 : 2;
+        const running = Math.abs(oid.vx) > 4;
+        const legSwing = running ? Math.sin(oid.phase) * 5 : 2;
+        const armWave = Math.sin(oid.waveTimer * 7) * 5;
 
         ctx.save();
-        ctx.translate(sx, sy);
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#4ade80';
+        ctx.fillStyle = '#4ade80';
         ctx.lineWidth = 1.8;
-        ctx.lineCap = 'round';
 
-        // Head (classic crisp circle)
+        // Head
         ctx.beginPath();
-        ctx.arc(0, -16, 2.8, 0, Math.PI * 2);
+        ctx.arc(sx, sy - 14, 2.8, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
 
         // Torso
         ctx.beginPath();
-        ctx.moveTo(0, -13);
-        ctx.lineTo(0, -6);
+        ctx.moveTo(sx, sy - 11);
+        ctx.lineTo(sx, sy - 5);
+        // Legs
+        ctx.moveTo(sx, sy - 5);
+        ctx.lineTo(sx - legSwing, sy);
+        ctx.moveTo(sx, sy - 5);
+        ctx.lineTo(sx + legSwing, sy);
+        // Waving arms
+        ctx.moveTo(sx, sy - 9);
+        ctx.lineTo(sx - 5, sy - 11 - Math.abs(armWave) * 0.6);
+        ctx.moveTo(sx, sy - 9);
+        ctx.lineTo(sx + 5, sy - 11 - Math.abs(armWave) * 0.6);
         ctx.stroke();
 
-        // Animated stick-man legs
-        ctx.beginPath();
-        ctx.moveTo(0, -6);
-        ctx.lineTo(-stride, 0);
-        ctx.moveTo(0, -6);
-        ctx.lineTo(stride, 0);
-        ctx.stroke();
-
-        // Waving stick-man arms
-        ctx.strokeStyle = oid.waving ? '#34d399' : '#e2e8f0';
-        ctx.beginPath();
-        ctx.moveTo(0, -11);
-        ctx.lineTo(-5.5, oid.waving ? -15 + armWave : -8);
-        ctx.moveTo(0, -11);
-        ctx.lineTo(5.5, oid.waving ? -15 - armWave : -8);
-        ctx.stroke();
-
-        // Little retro distress callout when ship is nearby
-        if (oid.waving && !oid.running && Math.sin(w.time * 2.5 + oid.homeX) > 0.35) {
-          ctx.fillStyle = '#34d399';
+        // "HELP!" callout when ship flies overhead
+        if (Math.abs(deltaX(oid.x, ship.x)) < 180 && !running && Math.sin(oid.waveTimer * 2.5) > 0.25) {
+          ctx.fillStyle = '#bbf7d0';
           ctx.font = 'bold 9px "Share Tech Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('HELP!', 0, -24);
+          ctx.fillText('HELP!', sx, sy - 20);
           ctx.textAlign = 'left';
         }
         ctx.restore();
       }
 
-      // 8. Patrol Raiders (Wireframe Elite-Style Fighters)
-      for (const r of w.raiders) {
-        const sx = toScreenX(r.x);
-        const sy = toScreenY(r.y);
-        if (sx < -40 || sx > cw + 40) continue;
-
-        ctx.save();
-        ctx.translate(sx, sy);
-        ctx.rotate(r.angle);
-        ctx.fillStyle = r.hitFlash > 0 ? '#ffffff' : 'rgba(244, 63, 94, 0.25)';
-        ctx.strokeStyle = '#fb7185';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(15, 0);
-        ctx.lineTo(-10, -11);
-        ctx.lineTo(-5, 0);
-        ctx.lineTo(-10, 11);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 9. Salvage Crates
+      // 10. Salvage Crates
       for (const s of w.salvage) {
         const sx = toScreenX(s.x);
         const sy = toScreenY(s.y);
-        if (sx < -25 || sx > cw + 25) continue;
-
+        if (sx < -20 || sx > cw + 20) continue;
         ctx.save();
-        ctx.translate(sx, sy);
-        ctx.rotate(s.rot);
         ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
         ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 1.8;
-        ctx.fillRect(-7, -7, 14, 14);
-        ctx.strokeRect(-7, -7, 14, 14);
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(sx - 6, sy - 6, 12, 12);
+        ctx.strokeRect(sx - 6, sy - 6, 12, 12);
         ctx.restore();
       }
 
-      // 10. Bullets
+      // 11. Bullets
       for (const b of w.bullets) {
         const sx = toScreenX(b.x);
         const sy = toScreenY(b.y);
         if (sx < -20 || sx > cw + 20) continue;
-
         ctx.save();
         ctx.strokeStyle = b.friendly ? '#38bdf8' : '#fb7185';
-        ctx.lineWidth = b.friendly ? 2.5 : 2;
+        ctx.lineWidth = b.friendly ? 2.6 : 2.2;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.lineTo(sx - b.vx * 0.025, sy - b.vy * 0.025);
@@ -1773,19 +1834,7 @@
         ctx.restore();
       }
 
-      // 11. Particles
-      for (const p of w.particles) {
-        const sx = toScreenX(p.x);
-        const sy = toScreenY(p.y);
-        if (sx < -15 || sx > cw + 15) continue;
-
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(sx - p.size / 2, sy - p.size / 2, p.size, p.size);
-      }
-      ctx.globalAlpha = 1;
-
-      // 12. Player Ship (Cobra Mk-III Lander + Shield + Landing Computer)
+      // 12. Player Cobra Mk-III Lander
       if (!ship.dead) {
         const sx = toScreenX(ship.x);
         const sy = toScreenY(ship.y);
@@ -1793,348 +1842,133 @@
         ctx.save();
         ctx.translate(sx, sy);
 
-        // Active Shield & Stabilizer Bubble
+        // Shield Bubble
         if (ship.shieldActive) {
           ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
           ctx.fillStyle = 'rgba(52, 211, 153, 0.14)';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(0, 0, 22, 0, Math.PI * 2);
+          ctx.arc(0, 0, 21, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
 
-        ctx.rotate(ship.angle);
+        ctx.rotate(ship.angle + Math.PI / 2);
 
-        // Cobra Mk-III Wireframe Hull
-        ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
-        ctx.strokeStyle = ship.invulnTimer > 0 && Math.floor(w.time * 16) % 2 === 0 ? '#ffffff' : '#22d3ee';
+        // Wireframe Cobra hull
+        const blink = ship.invulnTimer > 0 && Math.floor(w.time * 16) % 2 === 0;
+        ctx.fillStyle = blink ? '#ffffff' : 'rgba(34, 211, 238, 0.22)';
+        ctx.strokeStyle = blink ? '#ffffff' : '#22d3ee';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(16, 0);
-        ctx.lineTo(-10, -12);
-        ctx.lineTo(-6, 0);
-        ctx.lineTo(-10, 12);
+        ctx.moveTo(0, -15);
+        ctx.lineTo(13, 10);
+        ctx.lineTo(0, 5);
+        ctx.lineTo(-13, 10);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Cockpit accent
+        // Cockpit dot
         ctx.fillStyle = '#fbbf24';
         ctx.beginPath();
-        ctx.arc(3, 0, 2.5, 0, Math.PI * 2);
+        ctx.arc(0, -2, 2.5, 0, Math.PI * 2);
         ctx.fill();
-
-        // Landing Gear when upright & close to ground
-        if (ship.landed) {
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(-8, -8);
-          ctx.lineTo(-14, -12);
-          ctx.moveTo(-8, 8);
-          ctx.lineTo(-14, 12);
-          ctx.stroke();
-        }
         ctx.restore();
 
-        // Tactical Landing Computer Readout when approaching terrain
-        const alt = Math.max(0, Math.round(getTerrainHeight(w, ship.x) - (ship.y + 13)));
-        if (!ship.landed && alt < 155) {
-          const uprightOk = Math.abs(angleDiff(ship.angle, -Math.PI / 2)) < 0.72;
-          const speedOk = ship.vy < (ship.shieldActive ? 220 : 145) && Math.abs(ship.vx) < (ship.shieldActive ? 160 : 120);
-          const slopeOk = getTerrainSlope(w, ship.x) < 18;
-          const allGood = uprightOk && speedOk && slopeOk;
+        // Built-in Landing Computer Readout when within 155m of ground
+        const alt = getTerrainHeight(w, ship.x) - ship.y - 12;
+        if (alt < 155 && !ship.landed) {
+          const slope = getTerrainSlope(w, ship.x);
+          const uprightErr = Math.abs(Math.atan2(Math.sin(ship.angle + Math.PI / 2), Math.cos(ship.angle + Math.PI / 2)));
+          const speed = Math.hypot(ship.vx, ship.vy);
+          let status = 'LANDING OK';
+          let col = '#34d399';
+          if (slope >= 0.35) { status = 'UNEVEN TERRAIN'; col = '#fbbf24'; }
+          else if (uprightErr >= 0.55) { status = 'LEVEL SHIP'; col = '#fbbf24'; }
+          else if (speed >= 105 && !ship.shieldActive) { status = 'SLOW DOWN'; col = '#fb7185'; }
 
-          ctx.save();
+          ctx.fillStyle = col;
           ctx.font = 'bold 10px "Share Tech Mono", monospace';
-          ctx.fillStyle = allGood ? '#34d399' : '#fbbf24';
-          ctx.fillText(`ALT:${alt}m  ${allGood ? 'LANDING OK' : (!slopeOk ? 'UNEVEN' : (!uprightOk ? 'LEVEL SHIP' : 'SLOW DOWN'))}`, sx + 24, sy + 4);
-          ctx.restore();
+          ctx.fillText(`ALT ${Math.max(0, Math.round(alt))}M • ${status}`, sx + 22, sy - 6);
         }
       }
 
-      // 13. HUD & TOP PLANETARY SCANNER (OIDS + ELITE HYBRID)
+      // 13. Particles
+      for (const p of w.particles) {
+        const sx = toScreenX(p.x);
+        const sy = toScreenY(p.y);
+        if (sx < -20 || sx > cw + 20) continue;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(sx - p.size / 2, sy - p.size / 2, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+
+      // 14. Top Defender-Style Panoramic HUD
       renderFlightHUD(cw, ch, w);
     }
 
     /**
-     * Renders the retro wireframe Coriolis Station background when docked or on title screen.
-     */
-    function renderStationBackdrop(cw, ch) {
-      ctx.fillStyle = '#030612';
-      ctx.fillRect(0, 0, cw, ch);
-
-      const t = performance.now() * 0.0005;
-      // Twinkling background stars
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
-      for (let i = 0; i < 70; i++) {
-        const sx = ((i * 197) % cw);
-        const sy = ((i * 113) % ch);
-        ctx.fillRect(sx, sy, (i % 3 === 0) ? 2 : 1, (i % 3 === 0) ? 2 : 1);
-      }
-
-      // Rotating Wireframe Coriolis Octagon (Iconic Elite tribute!)
-      ctx.save();
-      ctx.translate(cw / 2, ch / 2);
-      ctx.rotate(t);
-      const r = Math.min(cw, ch) * 0.28;
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.22)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const x = Math.cos(a) * r;
-        const y = Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.stroke();
-
-      // Inner docking slot rectangle
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.3)';
-      ctx.strokeRect(-r * 0.22, -r * 0.08, r * 0.44, r * 0.16);
-      ctx.restore();
-    }
-
-    // ----------------------------------------------------------------------------
-    // 6B. WITCHSPACE / HYPERJUMP SEQUENCE (SNAZZY ELITE TUNNEL GRAPHICS)
-    // ----------------------------------------------------------------------------
-    function startHyperspaceJump(targetSys, dist) {
-      SoundFX.init();
-      SoundFX.setThrust(false);
-      SoundFX.playHyperspace();
-
-      const fromSys = getCurrentSystem();
-      state.hyperspaceFuel = Math.max(0, state.hyperspaceFuel - dist);
-
-      // Generate radial hyperspeed stars
-      const stars = [];
-      for (let i = 0; i < 160; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        stars.push({
-          angle,
-          z: 0.05 + Math.random() * 1.4,
-          speed: 0.7 + Math.random() * 1.1,
-          hue: Math.random() < 0.35 ? '#fbbf24' : (Math.random() < 0.5 ? '#22d3ee' : '#e879f9')
-        });
-      }
-
-      // Generate concentric Elite Witchspace wireframe rings
-      const rings = [];
-      for (let i = 0; i < 14; i++) {
-        rings.push({
-          z: i / 14,
-          rot: i * 0.22,
-          sides: i % 3 === 0 ? 8 : 6
-        });
-      }
-
-      state.hyperspace = {
-        fromSys,
-        toSys: targetSys,
-        dist,
-        t: 0,
-        duration: 3.4,
-        stars,
-        rings
-      };
-
-      state.mode = 'hyperspace';
-      stationOverlay.classList.add('hidden');
-      flightModal.classList.add('hidden');
-    }
-
-    function updateHyperspace(dt) {
-      const hs = state.hyperspace;
-      if (!hs) return;
-      hs.t += dt;
-
-      // Speed profile: ramp up smoothly, roar through Witchspace, then decelerate
-      const progress = Math.min(1, hs.t / hs.duration);
-      const warpSpeed = progress < 0.2
-        ? 0.4 + (progress / 0.2) * 2.8
-        : (progress < 0.82 ? 3.2 : Math.max(0.3, 3.2 * (1 - (progress - 0.82) / 0.18)));
-
-      for (const s of hs.stars) {
-        s.z -= dt * s.speed * warpSpeed * 0.65;
-        if (s.z <= 0.02) {
-          s.z = 1.2 + Math.random() * 0.4;
-          s.angle = Math.random() * Math.PI * 2;
-        }
-      }
-
-      for (const r of hs.rings) {
-        r.z -= dt * warpSpeed * 0.42;
-        r.rot += dt * (0.65 + warpSpeed * 0.25);
-        if (r.z <= 0.02) {
-          r.z += 1.0;
-        }
-      }
-
-      if (hs.t >= hs.duration) {
-        const dest = hs.toSys;
-        state.currentSystemId = dest.id;
-        state.selectedSystemId = dest.id;
-        state.lastDebrief = null;
-        state.hyperspace = null;
-        refreshSystemMarket(dest.id);
-        SoundFX.playDock();
-        enterStation(null);
-        showToast(`WITCHSPACE JUMP COMPLETE — DOCKED AT ${dest.name}`);
-      }
-    }
-
-    function renderHyperspace(cw, ch) {
-      const hs = state.hyperspace;
-      const progress = Math.min(1, hs.t / hs.duration);
-      const cx = cw / 2;
-      const cy = ch / 2;
-      const maxDim = Math.hypot(cw, ch) * 0.6;
-
-      // Slight energetic cockpit shake during peak Witchspace transit
-      const shakeAmt = (progress > 0.15 && progress < 0.82) ? Math.sin(hs.t * 45) * 2.5 : 0;
-      const shakeY = (progress > 0.15 && progress < 0.82) ? Math.cos(hs.t * 53) * 2.0 : 0;
-
-      // Deep Witchspace void background with glowing central nebula
-      ctx.fillStyle = '#02030d';
-      ctx.fillRect(0, 0, cw, ch);
-
-      const coreGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxDim * 0.75);
-      coreGrad.addColorStop(0, 'rgba(34, 211, 238, 0.32)');
-      coreGrad.addColorStop(0.35, 'rgba(168, 85, 247, 0.16)');
-      coreGrad.addColorStop(0.7, 'rgba(244, 63, 94, 0.06)');
-      coreGrad.addColorStop(1, 'rgba(2, 3, 13, 0)');
-      ctx.fillStyle = coreGrad;
-      ctx.fillRect(0, 0, cw, ch);
-
-      ctx.save();
-      ctx.translate(cx + shakeAmt, cy + shakeY);
-
-      // 1. Concentric Elite Wireframe Witchspace Tunnel Rings
-      const sortedRings = [...hs.rings].sort((a, b) => b.z - a.z);
-      for (const r of sortedRings) {
-        const radius = (0.06 / Math.max(0.03, r.z)) * Math.min(cw, ch) * 0.45;
-        if (radius > maxDim * 1.4) continue;
-        const alpha = Math.min(0.85, (1 - r.z) * 1.1) * (progress < 0.85 ? 1 : (1 - (progress - 0.85) / 0.15));
-
-        ctx.save();
-        ctx.rotate(r.rot + Math.sin(hs.t * 2 + r.z * 5) * 0.15);
-        ctx.strokeStyle = r.sides === 8
-          ? `rgba(34, 211, 238, ${alpha})`
-          : `rgba(232, 121, 249, ${alpha * 0.75})`;
-        ctx.lineWidth = Math.max(1, (1 - r.z) * 3.2);
-        ctx.beginPath();
-        for (let i = 0; i <= r.sides; i++) {
-          const a = (i / r.sides) * Math.PI * 2;
-          const x = Math.cos(a) * radius;
-          const y = Math.sin(a) * radius;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 2. Hyperspeed Star Streaks
-      for (const s of hs.stars) {
-        const rHead = (0.14 / Math.max(0.03, s.z)) * Math.min(cw, ch) * 0.4;
-        const tailLen = 0.08 + (progress > 0.15 && progress < 0.85 ? 0.28 : 0.08);
-        const rTail = (0.14 / Math.max(0.04, s.z + tailLen)) * Math.min(cw, ch) * 0.4;
-
-        const x1 = Math.cos(s.angle) * rTail;
-        const y1 = Math.sin(s.angle) * rTail;
-        const x2 = Math.cos(s.angle) * rHead;
-        const y2 = Math.sin(s.angle) * rHead;
-
-        ctx.strokeStyle = s.hue;
-        ctx.globalAlpha = Math.min(1, (1.3 - s.z));
-        ctx.lineWidth = Math.max(1, (1.2 - s.z) * 2.2);
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-
-      // 3. Destination Star / Planet Emerging in Final Phase
-      if (progress > 0.65) {
-        const emerge = (progress - 0.65) / 0.35;
-        const pRad = 6 + emerge * emerge * 56;
-        const pGrad = ctx.createRadialGradient(-pRad * 0.25, -pRad * 0.25, 2, 0, 0, pRad);
-        pGrad.addColorStop(0, '#ffffff');
-        pGrad.addColorStop(0.35, hs.toSys.starColor || '#38bdf8');
-        pGrad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = pGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, pRad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.restore();
-
-      // 4. Arrival Flash Burst (classic sci-fi drop-out flash)
-      if (progress > 0.78 && progress < 0.96) {
-        const flashPhase = (progress - 0.78) / 0.18;
-        const flashAlpha = Math.sin(flashPhase * Math.PI) * 0.75;
-        ctx.fillStyle = `rgba(224, 242, 254, ${flashAlpha})`;
-        ctx.fillRect(0, 0, cw, ch);
-      }
-
-      // 5. Witchspace Telemetry HUD
-      const remDist = Math.max(0, hs.dist * (1 - progress)).toFixed(2);
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
-      ctx.fillRect(cw / 2 - 190, 18, 380, 56);
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(cw / 2 - 190, 18, 380, 56);
-
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 13px "Orbitron", sans-serif';
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillText(`WITCHSPACE TRANSIT: ${hs.fromSys.name} ➔ ${hs.toSys.name}`, cw / 2, 40);
-
-      ctx.font = '12px "Share Tech Mono", monospace';
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillText(`DISTANCE REMAINING: ${remDist} LY   //   DRIVE: LOCKED`, cw / 2, 60);
-      ctx.textAlign = 'left';
-    }
-
-    /**
-     * Renders the top planetary HUD: Hull, Shield Energy, Fuel, Scanner & Oid counter.
+     * Renders the top planetary HUD with a long, wide Defender-style panoramic scanner.
      */
     function renderFlightHUD(cw, ch, w) {
       const ship = w.ship;
 
       // Top HUD Bar Background
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
-      ctx.fillRect(0, 0, cw, 54);
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
-      ctx.lineWidth = 1;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+      ctx.fillRect(0, 0, cw, 58);
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(0, 54);
-      ctx.lineTo(cw, 54);
+      ctx.moveTo(0, 58);
+      ctx.lineTo(cw, 58);
       ctx.stroke();
 
       // Left Status Bars: Hull, Shield Energy, Fuel
-      const barW = Math.min(115, cw * 0.16);
-      drawBar(10, 8,  barW, 10, state.hull / state.maxHull, '#f43f5e', 'HULL');
-      drawBar(10, 22, barW, 10, ship.energy / ship.maxEnergy, '#34d399', 'SHLD');
-      drawBar(10, 36, barW, 10, ship.fuel / ship.maxFuel, '#fbbf24', 'FUEL');
+      const barW = Math.min(92, Math.max(54, cw * 0.11));
+      drawBar(8, 8,  barW, 10, state.hull / state.maxHull, '#f43f5e', 'HULL');
+      drawBar(8, 24, barW, 10, ship.energy / ship.maxEnergy, '#34d399', 'SHLD');
+      drawBar(8, 40, barW, 10, ship.fuel / ship.maxFuel, '#fbbf24', 'FUEL');
 
-      // Center Planetary Wrap-Around Radar Scanner
-      const radarW = Math.min(280, cw * 0.36);
-      const radarH = 40;
-      const radarX = (cw - radarW) / 2;
+      // Center Long Defender-Style Wrap-Around Panoramic Scanner
+      const leftReserve = barW + 50;
+      const rightReserve = cw < 560 ? 115 : 155;
+      const radarW = Math.max(150, cw - leftReserve - rightReserve);
+      const radarH = 44;
+      const radarX = leftReserve;
       const radarY = 7;
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillStyle = 'rgba(6, 12, 28, 0.95)';
       ctx.fillRect(radarX, radarY, radarW, radarH);
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+      ctx.lineWidth = 1.2;
       ctx.strokeRect(radarX, radarY, radarW, radarH);
 
-      // Terrain silhouette inside radar
+      // Defender-style active viewport bracket inside scanner
+      const viewStartFrac = wrapX(w.cameraX) / WORLD_WIDTH;
+      const viewWidthFrac = Math.min(1, cw / WORLD_WIDTH);
+      const vx1 = radarX + viewStartFrac * radarW;
+      const vw = viewWidthFrac * radarW;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.08)';
+      ctx.lineWidth = 1;
+      if (vx1 + vw <= radarX + radarW) {
+        ctx.fillRect(vx1, radarY + 1, vw, radarH - 2);
+        ctx.strokeRect(vx1, radarY + 1, vw, radarH - 2);
+      } else {
+        const part1 = (radarX + radarW) - vx1;
+        const part2 = vw - part1;
+        ctx.fillRect(vx1, radarY + 1, part1, radarH - 2);
+        ctx.strokeRect(vx1, radarY + 1, part1, radarH - 2);
+        ctx.fillRect(radarX, radarY + 1, part2, radarH - 2);
+        ctx.strokeRect(radarX, radarY + 1, part2, radarH - 2);
+      }
+      ctx.restore();
+
+      // Terrain silhouette inside Defender scanner
       ctx.beginPath();
       for (let i = 0; i < TERRAIN_SEGMENTS; i += 2) {
         const rx = radarX + (i / TERRAIN_SEGMENTS) * radarW;
@@ -2142,9 +1976,17 @@
         if (i === 0) ctx.moveTo(rx, ry);
         else ctx.lineTo(rx, ry);
       }
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
+
+      // Distress Outposts (Emerald pads)
+      for (const op of (w.outposts || [])) {
+        const rx = radarX + (op.x / WORLD_WIDTH) * radarW;
+        const ry = radarY + (op.y / WORLD_HEIGHT) * radarH;
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(rx - 3, ry - 2, 6, 2);
+      }
 
       // Factories (Amber)
       for (const fac of w.factories) {
@@ -2152,49 +1994,49 @@
         const rx = radarX + (fac.x / WORLD_WIDTH) * radarW;
         const ry = radarY + (fac.y / WORLD_HEIGHT) * radarH;
         ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(rx - 2, ry - 3, 4, 4);
+        ctx.fillRect(rx - 2.5, ry - 4, 5, 4);
       }
 
-      // Freed Oids (Green pulsing dots)
+      // Freed & Stranded Oids (Bright green dots)
       for (const oid of w.oids) {
         const rx = radarX + (oid.x / WORLD_WIDTH) * radarW;
         const ry = radarY + (oid.y / WORLD_HEIGHT) * radarH;
-        ctx.fillStyle = '#34d399';
-        ctx.fillRect(rx - 1.5, ry - 2, 3, 3);
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(rx - 1.5, ry - 3, 3, 3);
       }
 
-      // Raiders (Red dots)
+      // Alien Attackers (Bright magenta/red blips)
       for (const r of w.raiders) {
         const rx = radarX + (r.x / WORLD_WIDTH) * radarW;
         const ry = radarY + (r.y / WORLD_HEIGHT) * radarH;
         ctx.fillStyle = '#f43f5e';
-        ctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
+        ctx.fillRect(rx - 2, ry - 2, 4, 4);
       }
 
-      // Player Ship (Bright White/Cyan Crosshair)
+      // Player Ship (Bright White Crosshair)
       const px = radarX + (ship.x / WORLD_WIDTH) * radarW;
       const py = radarY + (ship.y / WORLD_HEIGHT) * radarH;
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(px - 2, py - 2, 4, 4);
+      ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
 
-      // Right Info: Oids On Board & Factories Left
-      const rightX = cw - 12;
+      // Right Info: Oids On Board, Factories & Alien Attackers
+      const rightX = cw - 10;
       ctx.textAlign = 'right';
       ctx.font = 'bold 12px "Orbitron", sans-serif';
       ctx.fillStyle = '#34d399';
-      ctx.fillText(`OIDS: ${ship.oidsOnBoard} / ${getMaxOids()}`, rightX, 22);
+      ctx.fillText(`OIDS: ${ship.oidsOnBoard}/${getMaxOids()}`, rightX, 22);
 
       const intactFacs = w.factories.filter(f => !f.destroyed).length;
-      ctx.font = '11px "Share Tech Mono", monospace';
+      ctx.font = '10px "Share Tech Mono", monospace';
       ctx.fillStyle = '#fbbf24';
-      ctx.fillText(`FACTORIES: ${intactFacs}  FREED: ${w.oids.length}`, rightX, 41);
+      ctx.fillText(`FAC:${intactFacs}  ALIENS:${w.raiders.length}`, rightX, 43);
       ctx.textAlign = 'left';
 
-      // Orbit Extraction Progress Bar if near top
+      // Orbit Extraction Progress Bar
       if (w.orbitProgress > 0.05) {
         const bw = 220;
         const bx = (cw - bw) / 2;
-        const by = 66;
+        const by = 68;
         ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
         ctx.fillRect(bx, by, bw, 22);
         ctx.fillStyle = '#22d3ee';
@@ -2207,176 +2049,254 @@
       }
     }
 
-    function drawBar(x, y, w, h, ratio, color, label) {
-      const clamped = Math.max(0, Math.min(1, ratio));
-      ctx.font = '10px "Share Tech Mono", monospace';
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText(label, x, y + h - 1);
-
-      const bx = x + 32;
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
-      ctx.fillRect(bx, y, w, h);
-      ctx.fillStyle = color;
-      ctx.fillRect(bx, y, w * clamped, h);
-    }
-
     // ----------------------------------------------------------------------------
-    // 7. CORIOLIS STATION UI MANAGEMENT (ELITE LAYER)
+    // 6. WITCHSPACE HYPERJUMP ENGINE
     // ----------------------------------------------------------------------------
-    const titleOverlay = document.getElementById('titleOverlay');
-    const stationOverlay = document.getElementById('stationOverlay');
-    const flightModal = document.getElementById('flightModal');
-    const toastBanner = document.getElementById('toastBanner');
-    let toastTimer = null;
+    function startHyperspaceJump(targetSys, dist) {
+      state.jumpFuel = Math.max(0, state.jumpFuel - dist);
+      state.mode = 'hyperspace';
+      document.getElementById('stationOverlay').classList.add('hidden');
+      SoundFX.playHyperspace();
 
-    function showToast(msg) {
-      toastBanner.textContent = msg;
-      toastBanner.style.opacity = '1';
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toastBanner.style.opacity = '0';
-      }, 2600);
-    }
+      const warpStars = [];
+      for (let i = 0; i < 140; i++) {
+        warpStars.push({
+          angle: Math.random() * Math.PI * 2,
+          dist: 10 + Math.random() * 240,
+          speed: 180 + Math.random() * 480,
+          color: Math.random() < 0.3 ? targetSys.starColor : '#e0f2fe'
+        });
+      }
 
-    function showFlightModal(title, body, btnText, onAction) {
-      document.getElementById('flightModalTitle').textContent = title;
-      document.getElementById('flightModalBody').textContent = body;
-      const btn = document.getElementById('flightModalBtn');
-      btn.textContent = btnText;
-      btn.onclick = () => {
-        flightModal.classList.add('hidden');
-        if (onAction) onAction();
+      state.hyperspace = {
+        from: getCurrentSystem(),
+        to: targetSys,
+        dist,
+        elapsed: 0,
+        duration: 3.4,
+        stars: warpStars
       };
-      flightModal.classList.remove('hidden');
     }
 
+    function updateHyperspace(dt) {
+      const h = state.hyperspace;
+      if (!h) return;
+      h.elapsed += dt;
+      for (const s of h.stars) {
+        s.dist += s.speed * dt * (1 + h.elapsed * 0.7);
+        if (s.dist > 650) {
+          s.dist = 8 + Math.random() * 30;
+          s.angle = Math.random() * Math.PI * 2;
+        }
+      }
+
+      if (h.elapsed >= h.duration) {
+        state.systemId = h.to.id;
+        if (!state.marketStock[state.systemId]) refreshMarketStock(state.systemId);
+        state.hyperspace = null;
+        returnToStation(null);
+        showToast(`DROPPED OUT OF WITCHSPACE AT ${h.to.name}`, 'text-cyan-300');
+      }
+    }
+
+    function renderHyperspace(cw, ch) {
+      const h = state.hyperspace;
+      const p = Math.min(1, h.elapsed / h.duration);
+      const shake = Math.sin(h.elapsed * 45) * (p < 0.85 ? 3.5 : 0.8);
+      const cx = cw / 2 + shake;
+      const cy = ch / 2 + Math.cos(h.elapsed * 37) * 2.5;
+
+      ctx.fillStyle = '#02040d';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Rotating Neon Witchspace Wireframe Rings
+      const ringCount = 12;
+      for (let i = 0; i < ringCount; i++) {
+        const z = ((i / ringCount) + h.elapsed * 0.9) % 1;
+        const radius = Math.pow(z, 2.1) * Math.max(cw, ch) * 0.85;
+        const rot = h.elapsed * 1.4 + i * 0.35;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        ctx.strokeStyle = i % 2 === 0 ? `rgba(34, 211, 238, ${z * 0.85})` : `rgba(244, 63, 94, ${z * 0.65})`;
+        ctx.lineWidth = 1.2 + z * 2.2;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          const rx = Math.cos(a) * radius;
+          const ry = Math.sin(a) * radius;
+          if (k === 0) ctx.moveTo(rx, ry);
+          else ctx.lineTo(rx, ry);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Hyperspeed Star Streaks
+      for (const s of h.stars) {
+        const x1 = cx + Math.cos(s.angle) * s.dist;
+        const y1 = cy + Math.sin(s.angle) * s.dist;
+        const x2 = cx + Math.cos(s.angle) * (s.dist + 24 + p * 45);
+        const y2 = cy + Math.sin(s.angle) * (s.dist + 24 + p * 45);
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // HUD Telemetry Overlay
+      const remainingLY = Math.max(0, h.dist * (1 - p)).toFixed(2);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+      ctx.fillRect(cw / 2 - 170, 22, 340, 56);
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.6)';
+      ctx.strokeRect(cw / 2 - 170, 22, 340, 56);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#22d3ee';
+      ctx.font = 'bold 14px "Orbitron", sans-serif';
+      ctx.fillText(`WITCHSPACE TRANSIT ▸ ${h.to.name}`, cw / 2, 44);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '12px "Share Tech Mono", monospace';
+      ctx.fillText(`DISTANCE REMAINING: ${remainingLY} LY`, cw / 2, 66);
+      ctx.textAlign = 'left';
+
+      // Arrival White-Cyan Flash
+      if (p > 0.88) {
+        const alpha = (p - 0.88) / 0.12;
+        ctx.fillStyle = `rgba(224, 242, 254, ${alpha})`;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 7. CORIOLIS STATION UI, GALAXY MAP & CAPTAIN BLOOD UPCOM
+    // ----------------------------------------------------------------------------
     function updateHeader() {
-      const sys = getCurrentSystem();
-      document.getElementById('hdrSystem').textContent = sys.name;
+      document.getElementById('hdrSystem').textContent = getCurrentSystem().name;
       document.getElementById('hdrCredits').textContent = `${state.credits} CR`;
-      document.getElementById('hdrRank').textContent = getRankName();
+      document.getElementById('hdrRank').textContent = getEliteRank();
     }
 
-    function enterStation(debrief = null) {
+    function returnToStation(debrief) {
       state.mode = 'station';
+      state.paused = false;
+      state.world = null;
       state.lastDebrief = debrief;
       SoundFX.setThrust(false);
-      titleOverlay.classList.add('hidden');
-      flightModal.classList.add('hidden');
-      stationOverlay.classList.remove('hidden');
-
+      document.getElementById('titleOverlay').classList.add('hidden');
+      document.getElementById('flightModal').classList.add('hidden');
+      document.getElementById('stationOverlay').classList.remove('hidden');
       renderStationUI();
-      updateHeader();
-    }
-
-    function launchToPlanet() {
-      SoundFX.init();
-      const sys = getCurrentSystem();
-      planetWorld = createPlanetWorld(sys);
-      state.mode = 'planet';
-      stationOverlay.classList.add('hidden');
-      flightModal.classList.add('hidden');
-      showToast(`ENTERING ${sys.name} ATMOSPHERE — GRAVITY ${sys.gravity.toFixed(2)}G`);
-      updateHeader();
     }
 
     function renderStationUI() {
+      updateHeader();
       const sys = getCurrentSystem();
+      const dip = getDiplomacy(sys.id);
+      const effectiveBounty = Math.round(sys.oidBounty * (dip.bountyBonus ? 1.3 : 1));
+
       document.getElementById('stTitle').textContent = `${sys.name} CORIOLIS STATION`;
-      document.getElementById('stSubtitle').textContent = `${sys.gov} • ${sys.econ} • Gravity ${sys.gravity.toFixed(2)}G • Oid Bounty: ${sys.oidBounty} CR`;
+      document.getElementById('stSubtitle').textContent = `${sys.gov} • Gravity ${sys.gravity.toFixed(2)}G • Oid Bounty: ${effectiveBounty} CR`;
 
       // Debrief box
-      const debriefBox = document.getElementById('debriefBox');
+      const debriefEl = document.getElementById('debriefBox');
       if (state.lastDebrief) {
         const d = state.lastDebrief;
-        debriefBox.classList.remove('hidden');
-        debriefBox.innerHTML = `
-          <div class="font-bold text-emerald-300 mb-1">SORTIE COMPLETE — ${d.system}</div>
-          <div>Oids Rescued: <strong>${d.oids}</strong> (+${d.oidPay} CR) • Hostiles Cleared: <strong>${d.kills}</strong> (+${d.killPay} CR) • Salvage: <strong>+${d.salvagePay} CR</strong></div>
-          <div class="mt-1 text-amber-300 font-bold">TOTAL PAYOUT: +${d.totalPay} CR</div>
+        debriefEl.classList.remove('hidden');
+        debriefEl.innerHTML = `
+          <div class="font-bold text-emerald-300 mb-1">SORTIE DEBRIEF — ${d.sysName}</div>
+          <div>Rescued Oids: <strong>${d.oids}</strong> (+${d.oidPay} CR) • Salvage: <strong>+${d.salvage} CR</strong> • Hostiles Destroyed: <strong>${d.kills}</strong> • <span class="text-amber-300 font-bold">TOTAL: +${d.totalEarned} CR</span></div>
         `;
       } else {
-        debriefBox.classList.add('hidden');
+        debriefEl.classList.add('hidden');
       }
 
       // Planetary Intelligence
-      const threatStars = '★'.repeat(sys.threat) + '☆'.repeat(4 - sys.threat);
+      const threatStars = '★'.repeat(sys.threat) + '☆'.repeat(Math.max(0, 4 - sys.threat));
       document.getElementById('planetIntel').innerHTML = `
         <div class="flex justify-between"><span class="text-slate-400">Economy:</span><strong>${sys.econ}</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">Surface Gravity:</span><strong class="text-cyan-300">${sys.gravity.toFixed(2)} G</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">Oid Factories:</span><strong class="text-amber-300">${sys.factories} Complexes</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">Distress Beacons:</span><strong class="text-emerald-300">${sys.outposts || 2} Stranded Pads</strong></div>
-        <div class="flex justify-between"><span class="text-slate-400">Threat Level:</span><strong class="text-rose-400">${threatStars}</strong></div>
-        <div class="flex justify-between"><span class="text-slate-400">Oid Rescue Bounty:</span><strong class="text-emerald-400">${sys.oidBounty} CR / Oid</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Alien Patrols:</span><strong class="text-rose-400">${sys.raiders} Interceptors</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Surface Defenses:</span><strong class="${dip.truce ? 'text-cyan-300' : 'text-rose-400'}">${dip.truce ? 'UPCOM TRUCE ACTIVE' : threatStars}</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Oid Rescue Bounty:</span><strong class="text-emerald-400">${effectiveBounty} CR / Oid${dip.bountyBonus ? ' (+30%)' : ''}</strong></div>
       `;
 
-      // Ship Status Summary
-      const repairCost = Math.max(0, Math.round((state.maxHull - state.hull) * 1.2));
+      // Ship Status
+      const repairCost = Math.ceil((state.maxHull - state.hull) * 1.5);
       document.getElementById('shipStatusSummary').innerHTML = `
-        <div class="flex justify-between"><span class="text-slate-400">Hull Integrity:</span><strong class="${state.hull < state.maxHull * 0.5 ? 'text-rose-400' : 'text-emerald-400'}">${state.hull} / ${state.maxHull}</strong></div>
-        <div class="flex justify-between"><span class="text-slate-400">Oid Rescue Bay:</span><strong class="text-cyan-300">${getMaxOids()} Oids Max</strong></div>
-        <div class="flex justify-between"><span class="text-slate-400">Trade Cargo Hold:</span><strong class="text-amber-300">${getUsedCargo()} / ${getMaxCargo()} T</strong></div>
-        <div class="flex justify-between"><span class="text-slate-400">Hyperspace Fuel:</span><strong class="text-amber-400">${state.hyperspaceFuel.toFixed(1)} / ${state.maxHyperspaceFuel.toFixed(1)} LY</strong></div>
-        <div class="flex justify-between"><span class="text-slate-400">Career Rescues:</span><strong class="text-emerald-300">${state.totalRescuedOids} Oids</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Hull Integrity:</span><strong class="${state.hull < 50 ? 'text-rose-400' : 'text-emerald-300'}">${Math.round(state.hull)} / ${state.maxHull}%</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Jump Fuel:</span><strong class="text-amber-300">${state.jumpFuel.toFixed(1)} / ${state.maxJumpFuel.toFixed(1)} LY</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Cargo / Oid Capacity:</span><strong class="text-cyan-300">${getUsedCargo()}/${getMaxCargo()} T • ${getMaxOids()} Oids</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Career Rescues:</span><strong class="text-emerald-400">${state.totalOidsRescued} Oids</strong></div>
       `;
-
-      const repairBtn = document.getElementById('btnQuickRepair');
-      repairBtn.textContent = repairCost > 0 ? `REPAIR HULL (${repairCost} CR)` : 'HULL 100%';
-      repairBtn.disabled = repairCost <= 0;
-      repairBtn.classList.toggle('opacity-50', repairCost <= 0);
+      document.getElementById('btnQuickRepair').textContent = repairCost > 0 ? `REPAIR HULL (${repairCost} CR)` : 'HULL 100%';
 
       renderMarketTab();
       renderShipyardTab();
-      renderGalaxyTab();
+      renderUpcomTab();
+      renderGalaxyInspector();
+      drawGalaxyChart();
     }
 
     function renderMarketTab() {
-      const sysId = state.currentSystemId;
-      const market = state.marketStock[sysId];
-      document.getElementById('marketCargoUsage').textContent = `${getUsedCargo()} / ${getMaxCargo()} T`;
+      const sys = getCurrentSystem();
+      if (!state.marketStock[sys.id]) refreshMarketStock(sys.id);
+      const stock = state.marketStock[sys.id];
 
+      document.getElementById('marketCargoUsage').textContent = `${getUsedCargo()} / ${getMaxCargo()} T`;
       const tbody = document.getElementById('marketTableBody');
       tbody.innerHTML = '';
 
-      COMMODITIES.forEach(c => {
-        const entry = market[c.id];
-        const owned = state.cargo[c.id];
-        const canBuy = entry.stock > 0 && state.credits >= entry.price && getUsedCargo() < getMaxCargo();
-        const canSell = owned > 0;
+      for (const com of COMMODITIES) {
+        const buyPrice = getCommodityPrice(sys, com.id, false);
+        const sellPrice = getCommodityPrice(sys, com.id, true);
+        const qty = state.cargo[com.id] || 0;
+        const avail = stock[com.id] || 0;
 
         const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/40';
         tr.innerHTML = `
-          <td class="py-2 px-2 font-bold text-slate-200">${c.name}</td>
-          <td class="py-2 px-2 text-amber-300 font-bold">${entry.price} CR</td>
-          <td class="py-2 px-2 text-slate-400">${entry.stock} T</td>
-          <td class="py-2 px-2 text-cyan-300 font-bold">${owned} T</td>
-          <td class="py-2 px-2 text-right space-x-1.5 whitespace-nowrap">
-            <button class="buy-btn px-2.5 py-1 rounded bg-emerald-900/80 border border-emerald-500/50 text-emerald-200 text-xs font-bold ${!canBuy ? 'opacity-40' : 'hover:bg-emerald-800'}" ${!canBuy ? 'disabled' : ''}>BUY</button>
-            <button class="sell-btn px-2.5 py-1 rounded bg-amber-900/80 border border-amber-500/50 text-amber-200 text-xs font-bold ${!canSell ? 'opacity-40' : 'hover:bg-amber-800'}" ${!canSell ? 'disabled' : ''}>SELL</button>
+          <td class="py-2 px-2 font-bold text-slate-200">${com.name}</td>
+          <td class="py-2 px-2 text-amber-300">${buyPrice} CR${sellPrice !== buyPrice ? ` <span class="text-[10px] text-emerald-400">(Sell ${sellPrice})</span>` : ''}</td>
+          <td class="py-2 px-2 text-slate-400">${avail} T</td>
+          <td class="py-2 px-2 text-cyan-300 font-bold">${qty} T</td>
+          <td class="py-2 px-2 text-right space-x-1">
+            <button class="px-2 py-1 rounded bg-cyan-900/70 border border-cyan-500/40 text-xs hover:bg-cyan-700" data-buy="${com.id}">BUY 1</button>
+            <button class="px-2 py-1 rounded bg-amber-900/70 border border-amber-500/40 text-xs hover:bg-amber-700" data-sell="${com.id}">SELL 1</button>
           </td>
         `;
-
-        tr.querySelector('.buy-btn').onclick = () => {
-          if (entry.stock <= 0 || state.credits < entry.price || getUsedCargo() >= getMaxCargo()) return;
-          state.credits -= entry.price;
-          entry.stock--;
-          state.cargo[c.id]++;
-          SoundFX.playOidRescue();
-          renderStationUI();
-          updateHeader();
-        };
-
-        tr.querySelector('.sell-btn').onclick = () => {
-          if (state.cargo[c.id] <= 0) return;
-          state.credits += entry.price;
-          entry.stock++;
-          state.cargo[c.id]--;
-          SoundFX.playOidRescue();
-          renderStationUI();
-          updateHeader();
-        };
-
         tbody.appendChild(tr);
+      }
+
+      tbody.querySelectorAll('[data-buy]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.buy;
+          const price = getCommodityPrice(sys, id, false);
+          if (state.marketStock[sys.id][id] <= 0) return showToast('OUT OF STOCK', 'text-rose-300');
+          if (getUsedCargo() >= getMaxCargo()) return showToast('CARGO HOLD FULL', 'text-amber-300');
+          if (state.credits < price) return showToast('INSUFFICIENT CREDITS', 'text-rose-300');
+          state.credits -= price;
+          state.cargo[id]++;
+          state.marketStock[sys.id][id]--;
+          renderStationUI();
+        };
+      });
+
+      tbody.querySelectorAll('[data-sell]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.sell;
+          if ((state.cargo[id] || 0) <= 0) return showToast('NONE ON BOARD', 'text-slate-300');
+          const price = getCommodityPrice(sys, id, true);
+          state.credits += price;
+          state.cargo[id]--;
+          state.marketStock[sys.id][id]++;
+          renderStationUI();
+        };
       });
     }
 
@@ -2384,460 +2304,569 @@
       const grid = document.getElementById('shipyardGrid');
       grid.innerHTML = '';
 
-      UPGRADES.forEach(u => {
-        const lvl = state.upgrades[u.id];
-        const maxed = lvl >= u.maxLvl;
-        const cost = Math.round(u.baseCost * Math.pow(1.55, lvl - 1));
-        const canAfford = !maxed && state.credits >= cost;
+      for (const upg of UPGRADES) {
+        const lvl = state.upgrades[upg.id];
+        const maxed = lvl >= upg.maxLvl;
+        const cost = Math.round(upg.baseCost * Math.pow(1.55, lvl - 1));
 
         const card = document.createElement('div');
-        card.className = 'p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/80 flex flex-col justify-between gap-2.5';
+        card.className = 'p-3.5 rounded-xl bg-slate-900/85 border border-slate-700/80 flex flex-col justify-between gap-2.5';
         card.innerHTML = `
           <div>
-            <div class="flex items-center justify-between gap-2">
-              <h4 class="font-bold text-sm text-cyan-300">${u.name}</h4>
-              <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">LVL ${lvl}/${u.maxLvl}</span>
+            <div class="flex items-center justify-between">
+              <h4 class="font-display text-xs sm:text-sm font-bold text-cyan-300">${upg.name}</h4>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[11px] font-bold">LVL ${lvl}/${upg.maxLvl}</span>
             </div>
-            <p class="text-xs text-slate-400 mt-1">${u.desc}</p>
+            <p class="text-xs text-slate-400 mt-1">${upg.desc}</p>
           </div>
-          <button class="upg-btn arcade-btn py-2 text-xs ${maxed ? 'opacity-45' : (canAfford ? 'arcade-btn-amber' : 'opacity-50')}" ${!canAfford ? 'disabled' : ''}>
-            ${maxed ? 'MAX LEVEL' : `INSTALL — ${cost} CR`}
+          <button class="arcade-btn ${maxed ? 'opacity-50 cursor-not-allowed' : 'arcade-btn-amber'} w-full py-2 text-xs" ${maxed ? 'disabled' : ''} data-upg="${upg.id}">
+            ${maxed ? 'MAX LEVEL' : `INSTALL (${cost} CR)`}
           </button>
         `;
+        grid.appendChild(card);
+      }
 
-        card.querySelector('.upg-btn').onclick = () => {
-          if (!canAfford) return;
+      grid.querySelectorAll('[data-upg]').forEach(btn => {
+        btn.onclick = () => {
+          const upg = UPGRADES.find(u => u.id === btn.dataset.upg);
+          const lvl = state.upgrades[upg.id];
+          if (lvl >= upg.maxLvl) return;
+          const cost = Math.round(upg.baseCost * Math.pow(1.55, lvl - 1));
+          if (state.credits < cost) return showToast('INSUFFICIENT CREDITS', 'text-rose-300');
           state.credits -= cost;
-          state.upgrades[u.id]++;
-          if (u.id === 'hull') {
-            state.maxHull += 30;
-            state.hull += 30;
+          state.upgrades[upg.id]++;
+          if (upg.id === 'fuel') {
+            state.maxJumpFuel = 7.0 + (state.upgrades.fuel - 1) * 2.5;
+            state.jumpFuel = state.maxJumpFuel;
           }
           SoundFX.playDock();
-          showToast(`${u.name.toUpperCase()} UPGRADED TO LVL ${state.upgrades[u.id]}`);
+          showToast(`${upg.name.toUpperCase()} UPGRADED TO LVL ${state.upgrades[upg.id]}`, 'text-emerald-300');
           renderStationUI();
-          updateHeader();
         };
-
-        grid.appendChild(card);
       });
     }
 
-    let galaxyStarNodes = [];
+    // ----------------------------------------------------------------------------
+    // 8. CAPTAIN BLOOD UPCOM ALIEN COMMUNICATOR
+    // ----------------------------------------------------------------------------
+    function renderUpcomTab() {
+      const sys = getCurrentSystem();
+      const envoy = ALIEN_ENVOYS[sys.id] || ALIEN_ENVOYS.lave;
+      const dip = getDiplomacy(sys.id);
 
-    function renderGalaxyTab() {
-      const cur = getCurrentSystem();
-      document.getElementById('galaxyFuelText').textContent = `${state.hyperspaceFuel.toFixed(1)} / ${state.maxHyperspaceFuel.toFixed(1)} LY`;
+      document.getElementById('upcomAlienName').textContent = envoy.name;
+      document.getElementById('upcomAlienTrait').textContent = `Species: ${envoy.species} • ${envoy.trait}`;
 
-      if (!STAR_SYSTEMS.some(s => s.id === state.selectedSystemId)) {
-        state.selectedSystemId = cur.id;
+      const moodLabels = { '-2': 'FURIOUS', '-1': 'HOSTILE', '0': 'CAUTIOUS', '1': 'NEUTRAL', '2': 'FRIENDLY', '3': 'ALLIED' };
+      const moodKey = String(Math.max(-2, Math.min(3, dip.mood)));
+      const badge = document.getElementById('upcomMoodBadge');
+      badge.textContent = moodLabels[moodKey] || 'NEUTRAL';
+      badge.className = `px-2 py-0.5 rounded text-[11px] font-bold ${dip.mood >= 2 ? 'bg-emerald-900 text-emerald-300' : dip.mood <= -1 ? 'bg-rose-900 text-rose-300' : 'bg-slate-800 text-cyan-300'}`;
+
+      // Treaties strip
+      const treatiesEl = document.getElementById('upcomTreaties');
+      const badges = [];
+      if (dip.truce) badges.push('<span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-400/50 text-cyan-300">TURRET TRUCE</span>');
+      if (dip.tradePact) badges.push('<span class="px-2 py-0.5 rounded bg-amber-950 border border-amber-400/50 text-amber-300">TRADE PACT 15%</span>');
+      if (dip.bountyBonus) badges.push('<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-400/50 text-emerald-300">OID GRANT +30%</span>');
+      treatiesEl.innerHTML = badges.length ? badges.join('') : '<span class="text-slate-500">No active treaties in this system</span>';
+
+      document.getElementById('upcomAlienReply').innerHTML = `<span>${dip.lastReply}</span>`;
+
+      // Outgoing buffer
+      const bufEl = document.getElementById('upcomBuffer');
+      if (state.upcomBuffer.length === 0) {
+        bufEl.innerHTML = '<span class="text-xs text-slate-500">Click icons below to compose message...</span>';
+      } else {
+        bufEl.innerHTML = state.upcomBuffer.map(id => {
+          const ic = UPCOM_ICONS.find(x => x.id === id);
+          return `<span class="px-2 py-1 rounded bg-cyan-950/90 border border-cyan-400/60 text-cyan-200 text-xs font-bold">${ic.symbol} ${ic.label}</span>`;
+        }).join('');
       }
 
-      drawGalaxyCanvas();
-      renderGalaxyInspector();
+      // Icon palette
+      const grid = document.getElementById('upcomIconGrid');
+      grid.innerHTML = '';
+      for (const ic of UPCOM_ICONS) {
+        const b = document.createElement('button');
+        b.className = 'px-2 py-2 rounded-lg bg-slate-950 border border-slate-700 hover:border-fuchsia-400 text-[11px] text-slate-200 flex flex-col items-center gap-0.5 transition';
+        b.innerHTML = `<span class="text-base leading-none">${ic.symbol}</span><span class="text-[10px] text-cyan-300">${ic.label}</span>`;
+        b.onclick = () => {
+          if (state.upcomBuffer.length >= 4) return;
+          state.upcomBuffer.push(ic.id);
+          SoundFX.playAlienSpeak(envoy.voiceFreq * 1.4, 1);
+          renderUpcomTab();
+        };
+        grid.appendChild(b);
+      }
     }
 
-    function drawGalaxyCanvas() {
-      const gCanvas = document.getElementById('galaxyCanvas');
-      if (!gCanvas) return;
-      const rect = gCanvas.parentElement.getBoundingClientRect();
-      if (rect.width < 20 || rect.height < 20) return;
+    function transmitUpcom() {
+      if (state.upcomBuffer.length === 0) return;
+      const sys = getCurrentSystem();
+      const envoy = ALIEN_ENVOYS[sys.id] || ALIEN_ENVOYS.lave;
+      const dip = getDiplomacy(sys.id);
+      const seq = new Set(state.upcomBuffer);
 
+      SoundFX.playAlienSpeak(envoy.voiceFreq, 6);
+      state.upcomTalkTimer = 1.6;
+
+      let reply = '';
+
+      if (seq.has('gift')) {
+        if (state.credits >= 40) {
+          state.credits -= 40;
+          dip.mood = Math.min(3, dip.mood + 1);
+          reply = `"${envoy.species} accepts tribute! Standing improved."`;
+        } else {
+          reply = `"Insufficient credits for tribute. ${envoy.species} unimpressed."`;
+        }
+      } else if (seq.has('peace') && seq.has('turrets')) {
+        if (dip.mood >= 1) {
+          dip.truce = true;
+          reply = `"Ceasefire transmitted to surface batteries. Turrets will hold fire!"`;
+          showToast('UPCOM TREATY: PLANETARY TURRET TRUCE ACTIVE!', 'text-cyan-300');
+        } else {
+          reply = `"We do not trust you yet. Offer GIFT or PEACE + FRIEND first."`;
+        }
+      } else if (seq.has('trade') && seq.has('friend')) {
+        if (dip.mood >= 1) {
+          dip.tradePact = true;
+          reply = `"Trade Pact sealed! 15% favorable market rates unlocked."`;
+          showToast('UPCOM TREATY: 15% TRADE PACT UNLOCKED!', 'text-amber-300');
+        } else {
+          reply = `"Prove friendship first before ${envoy.species} opens guild discounts."`;
+        }
+      } else if (seq.has('help') && seq.has('oids') && seq.has('credits')) {
+        if (dip.mood >= 1) {
+          dip.bountyBonus = true;
+          reply = `"Humanitarian grant authorized: +30% Oid rescue bounty on ${sys.name}!"`;
+          showToast('UPCOM TREATY: +30% OID RESCUE GRANT!', 'text-emerald-300');
+        } else {
+          reply = `"Earn our trust before requesting rescue subsidies."`;
+        }
+      } else if (seq.has('peace') || seq.has('friend')) {
+        if (dip.mood < 2) {
+          dip.mood++;
+          reply = `"${envoy.species} acknowledges peaceful intent. Channel warms."`;
+        } else {
+          reply = `"We are already friends, Commander. Ask for TURRETS truce or TRADE pact."`;
+        }
+      } else if (seq.has('danger') || seq.has('no')) {
+        dip.mood = Math.max(-2, dip.mood - 1);
+        reply = `"${envoy.species} bristles at hostile glyphs!"`;
+      } else {
+        reply = `"${envoy.species} tilts head... Try PEACE+TURRETS, TRADE+FRIEND, or HELP+OIDS+CREDITS."`;
+      }
+
+      dip.lastReply = reply;
+      state.upcomBuffer = [];
+      renderStationUI();
+    }
+
+    function drawUpcomPortrait(t) {
+      const c = document.getElementById('upcomCanvas');
+      if (!c || c.offsetParent === null) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = rect.width;
-      const ch = rect.height;
-      gCanvas.width = Math.floor(cw * dpr);
-      gCanvas.height = Math.floor(ch * dpr);
+      const w = c.clientWidth || 260;
+      const h = c.clientHeight || 165;
+      if (c.width !== Math.floor(w * dpr) || c.height !== Math.floor(h * dpr)) {
+        c.width = Math.floor(w * dpr);
+        c.height = Math.floor(h * dpr);
+      }
+      const uctx = c.getContext('2d');
+      uctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const gctx = gCanvas.getContext('2d');
-      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const envoy = ALIEN_ENVOYS[state.systemId] || ALIEN_ENVOYS.lave;
+      const talking = state.upcomTalkTimer > 0;
+      const breath = Math.sin(t * 2.2) * 3;
+      const blink = Math.sin(t * 1.1) > 0.96;
 
-      const cur = getCurrentSystem();
-      const sel = STAR_SYSTEMS.find(s => s.id === state.selectedSystemId) || cur;
+      uctx.fillStyle = '#050312';
+      uctx.fillRect(0, 0, w, h);
 
-      // Map galaxy coordinates (0..9.8 LY x 0..7.5 LY) into padded canvas space
+      // Subtle retro grid
+      uctx.strokeStyle = 'rgba(217, 70, 239, 0.12)';
+      uctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 20) {
+        uctx.beginPath(); uctx.moveTo(x, 0); uctx.lineTo(x, h); uctx.stroke();
+      }
+      for (let y = 0; y < h; y += 20) {
+        uctx.beginPath(); uctx.moveTo(0, y); uctx.lineTo(w, y); uctx.stroke();
+      }
+
+      const cx = w / 2;
+      const cy = h * 0.48 + breath;
+
+      // Alien Head Shape
+      uctx.save();
+      uctx.fillStyle = envoy.skin + '33';
+      uctx.strokeStyle = envoy.skin;
+      uctx.lineWidth = 2.2;
+      uctx.beginPath();
+      if (envoy.shape === 'tall') {
+        uctx.ellipse(cx, cy, 34, 48, 0, 0, Math.PI * 2);
+      } else if (envoy.shape === 'wide') {
+        uctx.ellipse(cx, cy, 48, 34, 0, 0, Math.PI * 2);
+      } else if (envoy.shape === 'horned') {
+        uctx.moveTo(cx - 38, cy - 42);
+        uctx.lineTo(cx - 20, cy - 18);
+        uctx.lineTo(cx + 20, cy - 18);
+        uctx.lineTo(cx + 38, cy - 42);
+        uctx.lineTo(cx + 34, cy + 20);
+        uctx.lineTo(cx, cy + 44);
+        uctx.lineTo(cx - 34, cy + 20);
+        uctx.closePath();
+      } else {
+        uctx.arc(cx, cy, 40, 0, Math.PI * 2);
+      }
+      uctx.fill();
+      uctx.stroke();
+
+      // Eyes
+      const eyeCount = envoy.eyes;
+      for (let i = 0; i < eyeCount; i++) {
+        const ex = cx + (i - (eyeCount - 1) / 2) * 20;
+        const ey = cy - 8 - (eyeCount === 3 && i === 1 ? 10 : 0);
+        uctx.fillStyle = envoy.accent;
+        if (blink) {
+          uctx.fillRect(ex - 5, ey, 10, 2);
+        } else {
+          uctx.beginPath();
+          uctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
+          uctx.fill();
+          uctx.fillStyle = '#020617';
+          uctx.beginPath();
+          uctx.arc(ex + Math.sin(t) * 1.5, ey, 2.2, 0, Math.PI * 2);
+          uctx.fill();
+        }
+      }
+
+      // Animated Mouth
+      const mouthOpen = talking ? 4 + Math.abs(Math.sin(t * 28)) * 9 : 2;
+      uctx.strokeStyle = envoy.accent;
+      uctx.fillStyle = '#020617';
+      uctx.beginPath();
+      uctx.ellipse(cx, cy + 20, 14, mouthOpen, 0, 0, Math.PI * 2);
+      uctx.fill();
+      uctx.stroke();
+      uctx.restore();
+
+      // Voiceprint Oscilloscope along bottom
+      uctx.strokeStyle = talking ? '#f0abfc' : 'rgba(34, 211, 238, 0.45)';
+      uctx.lineWidth = 1.6;
+      uctx.beginPath();
+      for (let x = 10; x < w - 10; x += 4) {
+        const amp = talking ? (Math.sin(x * 0.18 + t * 32) * 10 * Math.sin((x / w) * Math.PI)) : (Math.sin(x * 0.1 + t * 3) * 2);
+        const y = h - 18 + amp;
+        if (x === 10) uctx.moveTo(x, y);
+        else uctx.lineTo(x, y);
+      }
+      uctx.stroke();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 9. INTERACTIVE ELITE GALAXY CHART
+    // ----------------------------------------------------------------------------
+    function getStarCanvasPos(sys, cw, ch) {
       const padX = 36;
       const padY = 30;
-      const mapW = cw - padX * 2;
-      const mapH = ch - padY * 2;
-      const scale = Math.min(mapW / 9.6, mapH / 7.2);
-      const offsetX = (cw - 9.6 * scale) / 2;
-      const offsetY = (ch - 7.2 * scale) / 2;
+      return {
+        x: padX + (sys.x / 9.5) * (cw - padX * 2),
+        y: padY + (sys.y / 7.0) * (ch - padY * 2)
+      };
+    }
 
-      const toX = (gx) => offsetX + gx * scale;
-      const toY = (gy) => offsetY + gy * scale;
+    function drawGalaxyChart(t = 0) {
+      const gc = document.getElementById('galaxyCanvas');
+      if (!gc || gc.offsetParent === null) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = gc.clientWidth || 480;
+      const ch = gc.clientHeight || 270;
+      if (gc.width !== Math.floor(cw * dpr) || gc.height !== Math.floor(ch * dpr)) {
+        gc.width = Math.floor(cw * dpr);
+        gc.height = Math.floor(ch * dpr);
+      }
+      const gctx = gc.getContext('2d');
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // 1. Deep Space Star-Chart Background & Subtle Nebulae
-      gctx.fillStyle = '#030714';
+      gctx.fillStyle = '#020614';
       gctx.fillRect(0, 0, cw, ch);
 
-      const neb1 = gctx.createRadialGradient(cw * 0.28, ch * 0.35, 10, cw * 0.28, ch * 0.35, cw * 0.38);
-      neb1.addColorStop(0, 'rgba(34, 211, 238, 0.11)');
-      neb1.addColorStop(1, 'rgba(3, 7, 20, 0)');
-      gctx.fillStyle = neb1;
+      // Nebula glow
+      const neb = gctx.createRadialGradient(cw * 0.35, ch * 0.45, 10, cw * 0.35, ch * 0.45, cw * 0.55);
+      neb.addColorStop(0, 'rgba(34, 211, 238, 0.09)');
+      neb.addColorStop(0.6, 'rgba(192, 132, 252, 0.05)');
+      neb.addColorStop(1, 'transparent');
+      gctx.fillStyle = neb;
       gctx.fillRect(0, 0, cw, ch);
 
-      const neb2 = gctx.createRadialGradient(cw * 0.74, ch * 0.68, 10, cw * 0.74, ch * 0.68, cw * 0.35);
-      neb2.addColorStop(0, 'rgba(244, 63, 94, 0.10)');
-      neb2.addColorStop(1, 'rgba(3, 7, 20, 0)');
-      gctx.fillStyle = neb2;
-      gctx.fillRect(0, 0, cw, ch);
+      const cur = getCurrentSystem();
+      const curPos = getStarCanvasPos(cur, cw, ch);
+      const scaleX = (cw - 72) / 9.5;
+      const scaleY = (ch - 60) / 7.0;
 
-      // 2. Retro Sector Coordinate Grid
-      gctx.strokeStyle = 'rgba(34, 211, 238, 0.08)';
-      gctx.lineWidth = 1;
-      for (let gx = 0; gx <= 10; gx += 1) {
-        const x = toX(gx);
-        gctx.beginPath();
-        gctx.moveTo(x, 0);
-        gctx.lineTo(x, ch);
-        gctx.stroke();
-      }
-      for (let gy = 0; gy <= 8; gy += 1) {
-        const y = toY(gy);
-        gctx.beginPath();
-        gctx.moveTo(0, y);
-        gctx.lineTo(cw, y);
-        gctx.stroke();
-      }
-
-      // Faint background dust stars
-      gctx.fillStyle = 'rgba(226, 232, 240, 0.35)';
-      for (let i = 0; i < 65; i++) {
-        const sx = (i * 173 + 29) % cw;
-        const sy = (i * 97 + 41) % ch;
-        gctx.fillRect(sx, sy, 1, 1);
-      }
-
-      // 3. Faint Constellation / Trade Lanes (systems within 3.2 LY of each other)
-      gctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      // Trade lane constellation lines between nearby systems
+      gctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
       gctx.lineWidth = 1;
       for (let i = 0; i < STAR_SYSTEMS.length; i++) {
         for (let j = i + 1; j < STAR_SYSTEMS.length; j++) {
           const a = STAR_SYSTEMS[i];
           const b = STAR_SYSTEMS[j];
-          if (Math.hypot(a.x - b.x, a.y - b.y) <= 3.2) {
+          if (getSystemDistance(a, b) <= 3.3) {
+            const pa = getStarCanvasPos(a, cw, ch);
+            const pb = getStarCanvasPos(b, cw, ch);
             gctx.beginPath();
-            gctx.moveTo(toX(a.x), toY(a.y));
-            gctx.lineTo(toX(b.x), toY(b.y));
+            gctx.moveTo(pa.x, pa.y);
+            gctx.lineTo(pb.x, pb.y);
             gctx.stroke();
           }
         }
       }
 
-      // 4. Classic Elite Fuel-Range Circle around Current System
-      const curX = toX(cur.x);
-      const curY = toY(cur.y);
-      const fuelRadius = state.hyperspaceFuel * scale;
-
+      // Fuel Range Circle around current system
       gctx.save();
-      gctx.fillStyle = 'rgba(52, 211, 153, 0.05)';
-      gctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
-      gctx.lineWidth = 1.5;
-      gctx.setLineDash([6, 5]);
+      gctx.strokeStyle = 'rgba(52, 211, 153, 0.5)';
+      gctx.setLineDash([5, 5]);
+      gctx.lineWidth = 1.4;
       gctx.beginPath();
-      gctx.arc(curX, curY, fuelRadius, 0, Math.PI * 2);
-      gctx.fill();
+      gctx.ellipse(curPos.x, curPos.y, state.jumpFuel * scaleX, state.jumpFuel * scaleY, 0, 0, Math.PI * 2);
       gctx.stroke();
-      gctx.setLineDash([]);
       gctx.restore();
 
-      // 5. Plotted Hyperspace Course Vector (Current -> Selected)
-      if (sel.id !== cur.id) {
-        const selX = toX(sel.x);
-        const selY = toY(sel.y);
-        const dist = Math.hypot(sel.x - cur.x, sel.y - cur.y);
-        const inRange = dist <= state.hyperspaceFuel + 0.01;
-
-        gctx.save();
-        gctx.strokeStyle = inRange ? '#fbbf24' : '#f43f5e';
-        gctx.lineWidth = 1.8;
-        gctx.setLineDash([5, 4]);
-        gctx.beginPath();
-        gctx.moveTo(curX, curY);
-        gctx.lineTo(selX, selY);
-        gctx.stroke();
-        gctx.setLineDash([]);
-
-        // Midpoint LY badge
-        const mx = (curX + selX) / 2;
-        const my = (curY + selY) / 2;
-        gctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
-        gctx.fillRect(mx - 24, my - 9, 48, 16);
-        gctx.strokeStyle = inRange ? 'rgba(251, 191, 36, 0.65)' : 'rgba(244, 63, 94, 0.65)';
-        gctx.lineWidth = 1;
-        gctx.strokeRect(mx - 24, my - 9, 48, 16);
-        gctx.fillStyle = inRange ? '#fef08a' : '#fda4af';
-        gctx.font = 'bold 10px "Share Tech Mono", monospace';
-        gctx.textAlign = 'center';
-        gctx.fillText(`${dist.toFixed(1)} LY`, mx, my + 3);
-        gctx.restore();
-      }
-
-      // 6. Render Star Nodes & Labels
-      galaxyStarNodes = [];
-      const t = performance.now() * 0.002;
-
-      STAR_SYSTEMS.forEach(sys => {
-        const sx = toX(sys.x);
-        const sy = toY(sys.y);
-        const dist = Math.hypot(sys.x - cur.x, sys.y - cur.y);
+      // Draw all star systems
+      for (const sys of STAR_SYSTEMS) {
+        const pos = getStarCanvasPos(sys, cw, ch);
+        const dist = getSystemDistance(cur, sys);
+        const inRange = dist <= state.jumpFuel + 0.01;
         const isCurrent = sys.id === cur.id;
-        const isSelected = sys.id === sel.id;
-        const inRange = !isCurrent && dist <= state.hyperspaceFuel + 0.01;
+        const isSelected = sys.id === state.selectedGalaxyId;
 
-        galaxyStarNodes.push({ sys, sx, sy });
-
-        // Soft star aura
-        const aura = gctx.createRadialGradient(sx, sy, 1, sx, sy, isCurrent ? 18 : 13);
-        aura.addColorStop(0, sys.starColor || '#38bdf8');
-        aura.addColorStop(1, 'rgba(0,0,0,0)');
-        gctx.fillStyle = aura;
-        gctx.beginPath();
-        gctx.arc(sx, sy, isCurrent ? 18 : 13, 0, Math.PI * 2);
-        gctx.fill();
-
-        // Star core
-        gctx.fillStyle = '#ffffff';
-        gctx.beginPath();
-        gctx.arc(sx, sy, isCurrent ? 4.5 : (inRange ? 3.8 : 2.8), 0, Math.PI * 2);
-        gctx.fill();
-
-        // Current system diamond marker
-        if (isCurrent) {
-          gctx.strokeStyle = '#22d3ee';
-          gctx.lineWidth = 1.5;
-          gctx.beginPath();
-          gctx.moveTo(sx, sy - 10);
-          gctx.lineTo(sx + 10, sy);
-          gctx.lineTo(sx, sy + 10);
-          gctx.lineTo(sx - 10, sy);
-          gctx.closePath();
-          gctx.stroke();
-        }
-
-        // Selected system targeting reticle
-        if (isSelected) {
+        // Course line to selected target
+        if (isSelected && !isCurrent) {
           gctx.save();
-          gctx.translate(sx, sy);
-          gctx.rotate(t);
-          gctx.strokeStyle = '#fbbf24';
+          gctx.strokeStyle = inRange ? '#fbbf24' : '#f43f5e';
+          gctx.setLineDash([4, 4]);
           gctx.lineWidth = 1.6;
-          const r = 13;
-          for (let k = 0; k < 4; k++) {
-            const a = k * (Math.PI / 2);
-            gctx.beginPath();
-            gctx.arc(0, 0, r, a + 0.25, a + Math.PI / 2 - 0.25);
-            gctx.stroke();
-          }
+          gctx.beginPath();
+          gctx.moveTo(curPos.x, curPos.y);
+          gctx.lineTo(pos.x, pos.y);
+          gctx.stroke();
           gctx.restore();
         }
 
-        // System Name Label
-        gctx.font = (isCurrent || isSelected) ? 'bold 11px "Orbitron", sans-serif' : '10px "Share Tech Mono", monospace';
-        gctx.fillStyle = isSelected ? '#fef08a' : (isCurrent ? '#22d3ee' : (sys.gov === 'Anarchy' ? '#fda4af' : '#cbd5e1'));
-        gctx.textAlign = 'center';
-        gctx.fillText(sys.name, sx, sy + 20);
-      });
+        // Star glow & core
+        gctx.fillStyle = sys.gov === 'Anarchy' ? '#f43f5e' : (isCurrent ? '#22d3ee' : (inRange ? '#34d399' : '#64748b'));
+        gctx.beginPath();
+        gctx.arc(pos.x, pos.y, isCurrent ? 5.5 : 4.2, 0, Math.PI * 2);
+        gctx.fill();
+
+        // Targeting reticle on selected star
+        if (isSelected) {
+          const r = 11 + Math.sin(t * 5) * 2;
+          gctx.strokeStyle = '#fbbf24';
+          gctx.lineWidth = 1.5;
+          gctx.beginPath();
+          gctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+          gctx.stroke();
+        }
+
+        // Star Name Label
+        gctx.fillStyle = isSelected ? '#fef08a' : '#cbd5e1';
+        gctx.font = 'bold 10px "Share Tech Mono", monospace';
+        gctx.fillText(sys.name, pos.x + 8, pos.y + 3);
+      }
     }
 
     function renderGalaxyInspector() {
+      document.getElementById('galaxyFuelText').textContent = `${state.jumpFuel.toFixed(1)} / ${state.maxJumpFuel.toFixed(1)} LY`;
       const cur = getCurrentSystem();
-      const sys = STAR_SYSTEMS.find(s => s.id === state.selectedSystemId) || cur;
-      const dist = Math.hypot(sys.x - cur.x, sys.y - cur.y);
-      const isCurrent = sys.id === cur.id;
-      const canJump = !isCurrent && dist <= state.hyperspaceFuel + 0.01;
-      const threatStars = '★'.repeat(sys.threat) + '☆'.repeat(4 - sys.threat);
-
-      // Find cheapest commodity at target world for quick trade intel
-      const cheapest = COMMODITIES.reduce((best, c) =>
-        sys.priceMod[c.id] < sys.priceMod[best.id] ? c : best, COMMODITIES[0]);
+      const target = STAR_SYSTEMS.find(s => s.id === state.selectedGalaxyId) || cur;
+      const dist = getSystemDistance(cur, target);
+      const isCurrent = target.id === cur.id;
+      const canJump = !isCurrent && dist <= state.jumpFuel + 0.01;
 
       const inspector = document.getElementById('galaxyInspector');
       inspector.innerHTML = `
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between border-b border-slate-700/80 pb-2">
-            <div>
-              <h4 class="font-display text-base font-black tracking-wider text-cyan-300">${sys.name}</h4>
-              <p class="text-[11px] text-slate-400">${sys.gov} • ${sys.econ}</p>
-            </div>
-            <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-800 ${isCurrent ? 'text-cyan-300' : (canJump ? 'text-amber-300' : 'text-rose-400')}">
-              ${isCurrent ? 'HERE' : dist.toFixed(1) + ' LY'}
-            </span>
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
+            <h4 class="font-display text-sm font-bold text-cyan-300">${target.name}</h4>
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">${isCurrent ? 'HERE' : dist.toFixed(1) + ' LY'}</span>
           </div>
-
-          <div class="space-y-1 text-xs text-slate-300">
-            <div class="flex justify-between"><span class="text-slate-400">Gravity:</span><strong>${sys.gravity.toFixed(2)} G</strong></div>
-            <div class="flex justify-between"><span class="text-slate-400">Threat Level:</span><strong class="text-rose-400">${threatStars}</strong></div>
-            <div class="flex justify-between"><span class="text-slate-400">Oid Bounty:</span><strong class="text-emerald-400">${sys.oidBounty} CR</strong></div>
-            <div class="flex justify-between"><span class="text-slate-400">Oid Factories:</span><strong class="text-amber-300">${sys.factories} Complexes</strong></div>
-            <div class="flex justify-between"><span class="text-slate-400">Best Export:</span><strong class="text-cyan-300">${cheapest.name}</strong></div>
-          </div>
+          <div class="flex justify-between"><span class="text-slate-400">Government:</span><strong>${target.gov}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-400">Economy:</span><strong>${target.econ}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-400">Gravity:</span><strong class="text-cyan-300">${target.gravity.toFixed(2)} G</strong></div>
+          <div class="flex justify-between"><span class="text-slate-400">Oid Bounty:</span><strong class="text-emerald-400">${target.oidBounty} CR</strong></div>
+          <div class="flex justify-between"><span class="text-slate-400">Alien Patrols:</span><strong class="text-rose-400">${target.raiders} Interceptors</strong></div>
         </div>
-
-        <button id="btnEngageHyperjump" class="arcade-btn w-full py-2.5 text-xs ${!canJump ? 'opacity-45' : 'arcade-btn-amber'}" ${!canJump ? 'disabled' : ''}>
-          ${isCurrent ? 'DOCKED AT THIS SYSTEM' : (canJump ? `ENGAGE HYPERJUMP (-${dist.toFixed(1)} LY)` : 'INSUFFICIENT FUEL RANGE')}
+        <button id="btnEngageJump" class="arcade-btn ${canJump ? 'arcade-btn-amber' : 'opacity-45 cursor-not-allowed'} w-full py-2.5 text-xs" ${canJump ? '' : 'disabled'}>
+          ${isCurrent ? 'CURRENT SYSTEM' : (canJump ? `ENGAGE HYPERJUMP (${dist.toFixed(1)} LY)` : 'OUT OF FUEL RANGE')}
         </button>
       `;
 
-      const jumpBtn = document.getElementById('btnEngageHyperjump');
-      if (canJump && jumpBtn) {
-        jumpBtn.onclick = () => startHyperspaceJump(sys, dist);
+      const jumpBtn = document.getElementById('btnEngageJump');
+      if (jumpBtn && canJump) {
+        jumpBtn.onclick = () => startHyperspaceJump(target, dist);
       }
     }
 
-    // Click/tap interaction on the Galactic Star Chart
-    document.getElementById('galaxyCanvas').addEventListener('click', (e) => {
-      const rect = e.target.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
+    // ----------------------------------------------------------------------------
+    // 10. MODALS, CONTROLS & INPUT BINDING
+    // ----------------------------------------------------------------------------
+    function showFlightModal(title, body, onConfirm) {
+      document.getElementById('flightModalTitle').textContent = title;
+      document.getElementById('flightModalBody').textContent = body;
+      const btn = document.getElementById('flightModalBtn');
+      btn.onclick = () => {
+        document.getElementById('flightModal').classList.add('hidden');
+        if (onConfirm) onConfirm();
+      };
+      document.getElementById('flightModal').classList.remove('hidden');
+    }
 
-      let closest = null;
-      let minDist = 28;
-      for (const node of galaxyStarNodes) {
-        const d = Math.hypot(node.sx - mx, node.sy - my);
-        if (d < minDist) {
-          minDist = d;
-          closest = node.sys;
-        }
-      }
-      if (closest) {
-        state.selectedSystemId = closest.id;
-        SoundFX.init();
-        SoundFX.playHit();
-        drawGalaxyCanvas();
-        renderGalaxyInspector();
-      }
-    });
-
-    document.getElementById('btnQuickRefuel').addEventListener('click', () => {
-      if (state.hyperspaceFuel >= state.maxHyperspaceFuel - 0.05) return showToast('HYPERSPACE TANK FULL');
-      if (state.credits < 20) return showToast('NEED 20 CR TO REFUEL');
-      state.credits -= 20;
-      state.hyperspaceFuel = state.maxHyperspaceFuel;
-      SoundFX.playOidRescue();
-      showToast('HYPERSPACE FUEL REPLENISHED');
-      renderStationUI();
-      updateHeader();
-    });
-
-    document.getElementById('btnQuickRepair').addEventListener('click', () => {
-      const repairCost = Math.max(0, Math.round((state.maxHull - state.hull) * 1.2));
-      if (repairCost <= 0) return;
-      if (state.credits < repairCost) return showToast('INSUFFICIENT CREDITS FOR FULL REPAIR');
-      state.credits -= repairCost;
-      state.hull = state.maxHull;
-      SoundFX.playDock();
-      showToast('HULL RESTORED TO 100%');
-      renderStationUI();
-      updateHeader();
-    });
-
-    document.getElementById('btnAudioToggle').addEventListener('click', (e) => {
+    function launchToPlanet() {
       SoundFX.init();
-      const on = SoundFX.toggle();
-      e.target.textContent = on ? 'SFX: ON' : 'SFX: OFF';
-    });
+      const sys = getCurrentSystem();
+      state.world = createPlanetWorld(sys);
+      state.mode = 'planet';
+      state.paused = false;
+      document.getElementById('stationOverlay').classList.add('hidden');
+      document.getElementById('flightModal').classList.add('hidden');
+      showToast(`DESCENDING TO ${sys.name} — RESCUE STICK-MEN OIDS`, 'text-emerald-300');
+    }
 
-    // Tab Switching in Coriolis Station
+    // Station Tabs
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
         btn.classList.add('active');
-        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+        const tabId = 'tab-' + btn.dataset.tab;
+        document.getElementById(tabId).classList.remove('hidden');
         if (btn.dataset.tab === 'galaxy') {
-          renderGalaxyTab();
+          drawGalaxyChart(performance.now() * 0.001);
+          renderGalaxyInspector();
+        }
+        if (btn.dataset.tab === 'upcom') {
+          renderUpcomTab();
         }
       });
     });
 
-    // ----------------------------------------------------------------------------
-    // 8. INPUT HANDLING (KEYBOARD + MOBILE / ARCADE BUTTONS)
-    // ----------------------------------------------------------------------------
+    // Galaxy Chart click selection
+    document.getElementById('galaxyCanvas').addEventListener('click', (e) => {
+      const gc = e.currentTarget;
+      const rect = gc.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      let closest = null;
+      let bestDist = 34;
+      for (const sys of STAR_SYSTEMS) {
+        const pos = getStarCanvasPos(sys, rect.width, rect.height);
+        const d = Math.hypot(mx - pos.x, my - pos.y);
+        if (d < bestDist) {
+          bestDist = d;
+          closest = sys;
+        }
+      }
+      if (closest) {
+        state.selectedGalaxyId = closest.id;
+        renderGalaxyInspector();
+        drawGalaxyChart(performance.now() * 0.001);
+      }
+    });
+
+    // Primary UI Buttons
     document.getElementById('btnStartGame').addEventListener('click', () => {
       SoundFX.init();
       SoundFX.playDock();
-      enterStation(null);
+      refreshMarketStock(state.systemId);
+      returnToStation(null);
     });
 
     document.getElementById('btnLaunchPlanet').addEventListener('click', launchToPlanet);
 
-    function togglePause() {
-      if (state.mode === 'planet') {
-        state.mode = 'paused';
-        SoundFX.setThrust(false);
-        showFlightModal(
-          'FLIGHT PAUSED',
-          'Take a breather, Commander. Ready to resume your planetary rescue sortie?',
-          'RESUME FLIGHT',
-          () => { state.mode = 'planet'; }
-        );
-      } else if (state.mode === 'paused') {
-        flightModal.classList.add('hidden');
-        state.mode = 'planet';
-      }
-    }
-
-    document.getElementById('ctrlPause').addEventListener('click', togglePause);
-
-    document.getElementById('ctrlStation').addEventListener('click', () => {
-      if (state.mode !== 'planet' && state.mode !== 'paused') return;
-      SoundFX.setThrust(false);
-      showFlightModal(
-        'EMERGENCY ORBITAL ABORT',
-        'Return immediately to the Coriolis Station? Any Oids currently aboard will still be safely delivered.',
-        'CONFIRM ABORT & DOCK',
-        () => {
-          if (planetWorld) completeSortie(planetWorld);
-          else enterStation(null);
-        }
-      );
+    document.getElementById('btnQuickRefuel').addEventListener('click', () => {
+      if (state.jumpFuel >= state.maxJumpFuel - 0.05) return showToast('JUMP TANK ALREADY FULL', 'text-cyan-300');
+      if (state.credits < 20) return showToast('NEED 20 CR TO REFUEL', 'text-rose-300');
+      state.credits -= 20;
+      state.jumpFuel = state.maxJumpFuel;
+      SoundFX.playDock();
+      renderStationUI();
     });
 
+    document.getElementById('btnQuickRepair').addEventListener('click', () => {
+      const cost = Math.ceil((state.maxHull - state.hull) * 1.5);
+      if (cost <= 0) return showToast('HULL ALREADY 100%', 'text-emerald-300');
+      if (state.credits < cost) return showToast(`NEED ${cost} CR TO REPAIR`, 'text-rose-300');
+      state.credits -= cost;
+      state.hull = state.maxHull;
+      SoundFX.playDock();
+      renderStationUI();
+    });
+
+    document.getElementById('btnUpcomSend').addEventListener('click', transmitUpcom);
+    document.getElementById('btnUpcomClear').addEventListener('click', () => {
+      state.upcomBuffer = [];
+      renderUpcomTab();
+    });
+
+    document.getElementById('btnAudioToggle').addEventListener('click', (e) => {
+      SoundFX.init();
+      const on = SoundFX.toggle();
+      e.currentTarget.textContent = on ? 'SFX: ON' : 'SFX: OFF';
+    });
+
+    document.getElementById('ctrlStation').addEventListener('click', () => {
+      if (state.mode !== 'planet') return;
+      returnToStation(null);
+      showToast('EMERGENCY ORBITAL ABORT — DOCKED AT STATION', 'text-amber-300');
+    });
+
+    document.getElementById('ctrlPause').addEventListener('click', () => {
+      if (state.mode !== 'planet') return;
+      state.paused = !state.paused;
+      if (state.paused) SoundFX.setThrust(false);
+      showToast(state.paused ? 'FLIGHT PAUSED' : 'FLIGHT RESUMED', 'text-cyan-300');
+    });
+
+    // Keyboard Controls
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
         if (state.mode === 'planet') e.preventDefault();
       }
-      if (e.code === 'KeyP') {
-        togglePause();
-        return;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = true;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = true;
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') input.thrust = true;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.shield = true;
+      if (e.code === 'Space') input.fire = true;
+      if (e.code === 'KeyP' && state.mode === 'planet') {
+        state.paused = !state.paused;
+        if (state.paused) SoundFX.setThrust(false);
+        showToast(state.paused ? 'FLIGHT PAUSED' : 'FLIGHT RESUMED', 'text-cyan-300');
       }
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
-      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.thrust = true;
-      if (e.code === 'Space') keys.fire = true;
-      if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.shield = true;
     });
 
     window.addEventListener('keyup', (e) => {
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
-      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.thrust = false;
-      if (e.code === 'Space') keys.fire = false;
-      if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.shield = false;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') input.thrust = false;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.shield = false;
+      if (e.code === 'Space') input.fire = false;
     });
 
-    function bindHoldButton(elementId, keyName) {
-      const el = document.getElementById(elementId);
-      if (!el) return;
-      const press = (e) => {
-        e.preventDefault();
-        SoundFX.init();
-        keys[keyName] = true;
-        el.classList.add('active-press');
-      };
-      const release = (e) => {
-        e.preventDefault();
-        keys[keyName] = false;
-        el.classList.remove('active-press');
-      };
-      el.addEventListener('pointerdown', press);
-      el.addEventListener('pointerup', release);
-      el.addEventListener('pointerleave', release);
-      el.addEventListener('pointercancel', release);
+    // External Touch / Mouse Arcade Controls
+    function bindHoldButton(id, key) {
+      const btn = document.getElementById(id);
+      const down = (e) => { e.preventDefault(); SoundFX.init(); input[key] = true; btn.classList.add('active-press'); };
+      const up = (e) => { e.preventDefault(); input[key] = false; btn.classList.remove('active-press'); };
+      btn.addEventListener('mousedown', down);
+      btn.addEventListener('mouseup', up);
+      btn.addEventListener('mouseleave', up);
+      btn.addEventListener('touchstart', down, { passive: false });
+      btn.addEventListener('touchend', up, { passive: false });
+      btn.addEventListener('touchcancel', up, { passive: false });
     }
-
     bindHoldButton('ctrlLeft', 'left');
     bindHoldButton('ctrlRight', 'right');
     bindHoldButton('ctrlThrust', 'thrust');
@@ -2845,35 +2874,42 @@
     bindHoldButton('ctrlFire', 'fire');
 
     // ----------------------------------------------------------------------------
-    // 9. MAIN ANIMATION LOOP
+    // 11. MAIN ANIMATION LOOP
     // ----------------------------------------------------------------------------
-    let lastTimestamp = 0;
-
+    let lastTime = 0;
     function gameLoop(timestamp) {
-      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
-      lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+      lastTime = timestamp;
 
-      if (state.mode === 'planet') {
+      if (state.mode === 'planet' && !state.paused) {
         updatePlanet(dt);
       } else if (state.mode === 'hyperspace') {
         updateHyperspace(dt);
-      } else if (state.mode === 'station' && !document.getElementById('tab-galaxy').classList.contains('hidden')) {
-        drawGalaxyCanvas();
       }
+
+      if (state.upcomTalkTimer > 0) {
+        state.upcomTalkTimer = Math.max(0, state.upcomTalkTimer - dt);
+      }
+
       renderFrame();
+
+      if (state.mode === 'station') {
+        const t = timestamp * 0.001;
+        drawUpcomPortrait(t);
+        drawGalaxyChart(t);
+      }
+
       requestAnimationFrame(gameLoop);
     }
 
     window.addEventListener('resize', () => {
       resizeCanvas();
-      if (state.mode === 'station' && !document.getElementById('tab-galaxy').classList.contains('hidden')) {
-        drawGalaxyCanvas();
-      }
+      if (state.mode === 'station') drawGalaxyChart(performance.now() * 0.001);
     });
 
     window.onload = function () {
       resizeCanvas();
-      updateHeader();
+      refreshMarketStock(state.systemId);
       requestAnimationFrame(gameLoop);
     };
   </script>
