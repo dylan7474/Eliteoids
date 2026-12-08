@@ -268,31 +268,43 @@
       </div>
 
       <!-- START / TITLE SCREEN OVERLAY -->
-      <div id="titleOverlay" class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 bg-slate-950/40 text-center">
-        <div class="max-w-lg w-full station-panel p-5 sm:p-7 shadow-2xl">
-          <div class="inline-block px-3 py-1 mb-3 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs tracking-widest">
+      <div id="titleOverlay" class="absolute inset-0 z-30 flex flex-col items-center p-3 sm:p-4 bg-slate-950/40 text-center overflow-y-auto">
+        <div class="max-w-3xl w-full station-panel p-4 sm:p-6 shadow-2xl my-auto">
+          <div class="grid sm:grid-cols-2 gap-4 sm:gap-6 items-center">
+          <div>
+          <div class="inline-block px-3 py-1 mb-2 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs tracking-widest">
             COBRA MK-III LANDER // SECTOR 01
           </div>
-          <h2 class="text-3xl sm:text-4xl font-black text-white tracking-wider mb-2">
+          <h2 class="text-3xl sm:text-4xl font-black text-white tracking-wider mb-1.5">
             ELITE<span class="text-amber-400">:</span><span class="text-cyan-400">OIDS</span>
           </h2>
-          <p class="text-xs sm:text-sm text-slate-300 mb-5 leading-relaxed">
+          <p class="text-xs sm:text-sm text-slate-300 mb-3 leading-snug">
             A tactical frontier rescue, diplomacy &amp; trading sim. Negotiate with alien envoys via <span class="text-fuchsia-300">UPCOM</span>, descend into wide <span class="text-cyan-300">Defender-style</span> worlds to rescue stranded <span class="text-emerald-300">stick-men Oids</span>, fend off alien patrols, and hyperjump across the Old Worlds.
           </p>
 
-          <div class="grid grid-cols-2 gap-2 text-left text-[11px] sm:text-xs bg-slate-900/80 p-3 rounded-xl border border-slate-700/70 mb-5">
+          <div class="grid grid-cols-2 gap-2 text-left text-[11px] sm:text-xs bg-slate-900/80 p-2.5 rounded-xl border border-slate-700/70">
             <div><span class="text-cyan-400 font-bold">A / D or ◀ ▶</span> : Rotate Ship</div>
             <div><span class="text-cyan-400 font-bold">W or ▲</span> : Main Thruster</div>
             <div><span class="text-amber-400 font-bold">SPACE</span> : Pulse Laser</div>
             <div><span class="text-emerald-400 font-bold">S / ▼ / SHIFT</span> : Shield &amp; Auto-Level</div>
+            <div><span class="text-emerald-400 font-bold">Q</span> : Auto-shield on / off</div>
           </div>
 
-          <button id="btnStartGame" class="arcade-btn arcade-btn-amber w-full py-3.5 text-sm sm:text-base">
+          </div>
+          <div>
+          <div class="mb-3 text-left">
+            <div class="text-[11px] text-slate-400 mb-1 tracking-wider">DIFFICULTY</div>
+            <div id="diffPicker" class="grid grid-cols-3 gap-2"></div>
+            <p id="diffDesc" class="text-[11px] text-slate-400 mt-1 leading-snug min-h-[2.4em]"></p>
+          </div>
+          <button id="btnStartGame" class="arcade-btn arcade-btn-amber w-full py-3 text-sm sm:text-base">
             ENTER CORIOLIS STATION
           </button>
           <button id="btnNewCareer" class="hidden arcade-btn w-full mt-2 py-2 text-xs text-slate-300">
             START A NEW CAREER (ERASES SAVE)
           </button>
+          </div>
+          </div>
         </div>
       </div>
 
@@ -343,12 +355,14 @@
                   <div class="mt-3 flex flex-wrap gap-2">
                     <button id="btnQuickRefuel" class="arcade-btn px-3 py-1.5 text-xs">REFUEL (20 CR)</button>
                     <button id="btnQuickRepair" class="arcade-btn px-3 py-1.5 text-xs">REPAIR HULL</button>
+                    <button id="btnAutoShield" class="arcade-btn px-3 py-1.5 text-xs">AUTO-SHIELD: ON</button>
+                    <button id="btnDifficulty" class="arcade-btn px-3 py-1.5 text-xs">DIFFICULTY: RELAXED ▸</button>
                   </div>
                 </div>
               </div>
 
               <div class="p-3 rounded-xl bg-cyan-950/30 border border-cyan-500/25 text-xs text-slate-300 leading-relaxed">
-                <strong class="text-cyan-300">TACTICAL RESCUE BRIEFING:</strong> Use the wide <span class="text-cyan-300">Defender scanner</span> to spot pulsing <span class="text-emerald-300">Distress Beacons</span> and <span class="text-amber-300">Oid Factories</span> while watching for <span class="text-rose-400">Alien Patrols</span>. Hold <span class="text-emerald-300">SHIELD</span> while descending to auto-level your ship. Once stick-men Oids sprint aboard, climb past the <span class="text-cyan-300">ORBITAL ESCAPE LINE</span> to dock!
+                <strong class="text-cyan-300">TACTICAL RESCUE BRIEFING:</strong> Use the wide <span class="text-cyan-300">Defender scanner</span> to spot pulsing <span class="text-emerald-300">Distress Beacons</span> and <span class="text-amber-300">Oid Factories</span> while watching for <span class="text-rose-400">Alien Patrols</span>. Hold <span class="text-emerald-300">SHIELD</span> while descending to auto-level your ship. Once stick-men Oids sprint aboard, climb past the <span class="text-cyan-300">ORBITAL ESCAPE LINE</span> to dock! Patrols marked <strong>PATROL</strong> leave you alone unless you shoot them or crowd them; <strong>⚠ HOSTILE</strong> ones attack. Landing on a rescue pad refills your lander tank (⛽), and the <span class="text-emerald-300">AUTO-SHIELD ⚡</span> (Q key) blocks shots that are about to hit while you have shield energy.
               </div>
             </div>
 
@@ -406,7 +420,7 @@
                   </div>
 
                   <div class="text-[11px] text-slate-400 bg-slate-950/70 p-2 rounded-lg border border-slate-800 leading-snug">
-                    <strong class="text-amber-300">HINT:</strong> Try <span class="text-cyan-300">PEACE + TURRETS</span> for a planetary ceasefire, <span class="text-cyan-300">TRADE + FRIEND</span> for a 10% market pact, <span class="text-cyan-300">HELP + OIDS + CREDITS</span> for +30% rescue bounties, or <span class="text-emerald-300">GIFT</span> (40 CR) to win over hostile aliens.
+                    <strong class="text-amber-300">HINT:</strong> Try <span class="text-cyan-300">PEACE + TURRETS</span> for a ceasefire (turrets and patrols hold fire), <span class="text-cyan-300">TRADE + FRIEND</span> for a 10% market pact, <span class="text-cyan-300">HELP + OIDS + CREDITS</span> for +30% rescue bounties, or <span class="text-emerald-300">GIFT</span> (40 CR) to win over hostile aliens.
                   </div>
                 </div>
               </div>
@@ -1010,6 +1024,8 @@
       hyperspace: null,
       world: null,
       lastDebrief: null,
+      difficulty: 'relaxed', // 'relaxed' | 'normal' | 'veteran'
+      autoShield: true,
       visitId: 0 // goes up on each hyperspace arrival
     };
 
@@ -1020,6 +1036,24 @@
       shield: false,
       fire: false
     };
+
+    // How hard enemies hit (dmg), how long they wait between shots (cool), how fast
+    // their shots fly (bolt), and how long a turret glows before it fires (charge).
+    const DIFFICULTY = {
+      relaxed: { label: 'RELAXED', dmg: 0.5, cool: 2.0, bolt: 0.7, charge: 1.2,
+        desc: 'Enemies hit half as hard, fire half as often, and their shots are slower. Patrols in quiet systems leave you alone.' },
+      normal: { label: 'NORMAL', dmg: 1, cool: 1, bolt: 1, charge: 0.75,
+        desc: 'The original balance. Patrols in quiet systems still leave you alone unless provoked.' },
+      veteran: { label: 'VETERAN', dmg: 1.3, cool: 0.8, bolt: 1.1, charge: 0.6,
+        desc: 'Harder hits and faster fire. Every patrol is hostile unless you have a ceasefire.' }
+    };
+    const DIFF_ORDER = ['relaxed', 'normal', 'veteran'];
+    function diff() { return DIFFICULTY[state.difficulty] || DIFFICULTY.relaxed; }
+
+    // Patrols start peaceful under a ceasefire, or in threat-1 systems (except on Veteran).
+    function patrolsPeaceful(sys) {
+      return getDiplomacy(sys.id).truce || (sys.threat === 1 && state.difficulty !== 'veteran');
+    }
 
     // Helper getters
     function getCurrentSystem() {
@@ -1108,7 +1142,7 @@
     // reloading mid-sortie returns you to the station as you left it.
     // ----------------------------------------------------------------------------
     const SAVE_KEY = 'eliteoids-save-v1';
-    const SAVED_FIELDS = ['credits', 'systemId', 'selectedGalaxyId', 'hull', 'maxHull', 'jumpFuel',
+    const SAVED_FIELDS = ['difficulty', 'autoShield', 'credits', 'systemId', 'selectedGalaxyId', 'hull', 'maxHull', 'jumpFuel',
       'maxJumpFuel', 'totalOidsRescued', 'totalKills', 'cargo', 'marketStock', 'upgrades',
       'diplomacy', 'visitId'];
 
@@ -1293,7 +1327,9 @@
           angle: 0,
           hp: 24 + sys.threat * 8,
           cooldown: 2.4 + Math.random() * 1.8,
-          hitFlash: 0
+          hitFlash: 0,
+          hostile: !patrolsPeaceful(sys),
+          annoy: 0
         });
       }
 
@@ -1562,8 +1598,24 @@
       }
 
       // Shield & Auto-Level Stabilizer
-      ship.shieldActive = input.shield && ship.energy > 2;
-      if (ship.shieldActive) {
+      // Auto-shield: flick the shield on for a moment when an enemy shot is about to hit.
+      // It only absorbs shots; it never steers the ship or saves a hard landing.
+      ship.autoTimer = Math.max(0, (ship.autoTimer || 0) - dt);
+      if (state.autoShield && !input.shield) {
+        for (const b of w.bullets) {
+          if (b.friendly) continue;
+          const rx = deltaX(ship.x, b.x), ry = b.y - ship.y;
+          const d = Math.hypot(rx, ry) || 1;
+          const closing = -(rx * b.vx + ry * b.vy) / d;
+          if (d < 110 && closing > 0 && (d - 16) / closing < 0.3) { ship.autoTimer = 0.35; break; }
+        }
+      }
+      ship.manualShield = input.shield && ship.energy > 2;
+      ship.autoShieldOn = !ship.manualShield && ship.autoTimer > 0 && ship.energy > 2;
+      ship.shieldActive = ship.manualShield || ship.autoShieldOn;
+      if (ship.autoShieldOn) {
+        ship.energy = Math.max(0, ship.energy - 14 * dt);
+      } else if (ship.manualShield) {
         ship.energy = Math.max(0, ship.energy - 14 * dt);
         // Smoothly level ship upright (-PI/2) and dampen horizontal drift
         let angleDiff = -Math.PI / 2 - ship.angle;
@@ -1655,7 +1707,7 @@
         let uprightErr = Math.abs(Math.atan2(Math.sin(ship.angle + Math.PI / 2), Math.cos(ship.angle + Math.PI / 2)));
         const impactSpeed = Math.hypot(ship.vx, ship.vy);
 
-        const safeLanding = (impactSpeed < 105 || ship.shieldActive) && uprightErr < 0.55 && slope < 0.35;
+        const safeLanding = (impactSpeed < 105 || ship.manualShield) && uprightErr < 0.55 && slope < 0.35;
         if (safeLanding) {
           ship.y = groundY - 12;
           ship.vx = 0;
@@ -1669,6 +1721,14 @@
           ship.vx *= 0.6;
           damageShip(w, Math.min(28, 10 + impactSpeed * 0.12), 'Hard terrain impact');
         }
+      }
+
+      // 2b. Sitting on a rescue pad slowly refills the lander's tank
+      const pad = ship.landed && w.outposts.find(op => Math.abs(deltaX(op.x, ship.x)) < 46 && Math.abs(op.y - (ship.y + 12)) < 8);
+      ship.onPad = !!pad;
+      if (pad && ship.fuel < ship.maxFuel) {
+        ship.fuel = Math.min(ship.maxFuel, ship.fuel + 14 * dt);
+        if (ship.fuel >= ship.maxFuel) { SoundFX.playSalvage(); showToast('⛽ LANDER TANK FULL', 'text-amber-300'); }
       }
 
       // 3. Orbital Extraction Check
@@ -1709,19 +1769,19 @@
               w.bullets.push({
                 x: wrapX(t.x + Math.cos(t.aimAngle) * 14),
                 y: t.y - 10 + Math.sin(t.aimAngle) * 14,
-                vx: Math.cos(t.aimAngle) * 215,
-                vy: Math.sin(t.aimAngle) * 215,
+                vx: Math.cos(t.aimAngle) * 215 * diff().bolt,
+                vy: Math.sin(t.aimAngle) * 215 * diff().bolt,
                 friendly: false,
-                dmg: 12 + w.sys.threat * 2,
+                dmg: Math.max(1, Math.round((12 + w.sys.threat * 2) * diff().dmg)),
                 life: 2.2
               });
               SoundFX.playEnemyLaser();
-              t.cooldown = Math.max(2.1, 3.6 - w.sys.threat * 0.28);
+              t.cooldown = Math.max(2.1, 3.6 - w.sys.threat * 0.28) * diff().cool;
             }
           } else {
             t.cooldown -= dt;
             if (t.cooldown <= 0) {
-              t.charge = 0.75; // Telegraphed warning laser before firing
+              t.charge = t.chargeMax = diff().charge; // Telegraphed warning laser before firing
               if (Math.abs(dx) < 700) SoundFX.playTurretCharge();
             }
           }
@@ -1737,7 +1797,20 @@
         const dy = ship.y - r.y;
         const dist = Math.hypot(dx, dy);
 
-        if (dist < 560) {
+        if (!r.hostile) {
+          // crowding a patrol for a couple of seconds makes it turn on you
+          if (dist < 70) {
+            r.annoy += dt;
+            if (r.annoy > 2) {
+              r.hostile = true;
+              showToast('⚠ PATROL TURNED HOSTILE — YOU FLEW TOO CLOSE', 'text-rose-300');
+            }
+          } else {
+            r.annoy = Math.max(0, r.annoy - dt);
+          }
+        }
+
+        if (r.hostile && dist < 560) {
           const desiredVx = Math.sign(dx || 1) * (82 + w.sys.threat * 8);
           const desiredVy = Math.max(-75, Math.min(75, dy * 0.55));
           r.vx += (desiredVx - r.vx) * dt * 1.4;
@@ -1751,16 +1824,16 @@
         r.angle = Math.atan2(r.vy, r.vx);
 
         r.cooldown -= dt;
-        if (dist < 420 && r.cooldown <= 0) {
-          r.cooldown = Math.max(1.8, 3.0 - w.sys.threat * 0.25) + Math.random() * 1.0;
+        if (r.hostile && dist < 420 && r.cooldown <= 0) {
+          r.cooldown = (Math.max(1.8, 3.0 - w.sys.threat * 0.25) + Math.random() * 1.0) * diff().cool;
           const aim = Math.atan2(dy, dx);
           w.bullets.push({
             x: wrapX(r.x + Math.cos(aim) * 14),
             y: r.y + Math.sin(aim) * 14,
-            vx: Math.cos(aim) * 245,
-            vy: Math.sin(aim) * 245,
+            vx: Math.cos(aim) * 245 * diff().bolt,
+            vy: Math.sin(aim) * 245 * diff().bolt,
             friendly: false,
-            dmg: 10 + w.sys.threat * 2,
+            dmg: Math.max(1, Math.round((10 + w.sys.threat * 2) * diff().dmg)),
             life: 2.1
           });
           SoundFX.playEnemyLaser();
@@ -1841,6 +1914,10 @@
               const r = w.raiders[ri];
               if (Math.abs(deltaX(b.x, r.x)) < 20 && Math.abs(b.y - r.y) < 16) {
                 r.hp -= b.dmg;
+                if (!r.hostile) {
+                  r.hostile = true;
+                  showToast(dip.truce ? '⚠ YOU BROKE THE CEASEFIRE — THAT PATROL IS HOSTILE' : '⚠ YOU FIRED ON A PATROL — IT IS NOW HOSTILE', 'text-rose-300');
+                }
                 r.hitFlash = 0.14;
                 SoundFX.playArmorHit();
                 hit = true;
@@ -2835,7 +2912,7 @@
         const tipX = sx + Math.cos(t.aimAngle) * 16;
         const tipY = sy - 8 + Math.sin(t.aimAngle) * 16;
         if (t.charge > 0 && !dip.truce) {
-          const k = 1 - t.charge / 0.75;
+          const k = 1 - t.charge / (t.chargeMax || 0.75);
           ctx.strokeStyle = `rgba(244, 63, 94, ${0.35 + k * 0.5})`;
           ctx.setLineDash([4, 4]);
           ctx.lineWidth = 1.4;
@@ -2921,6 +2998,12 @@
         ctx.arc(0, 0, pulse * 0.7, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+
+        ctx.font = 'bold 9px "Share Tech Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = r.hostile ? '#fda4af' : 'rgba(203, 213, 225, 0.75)';
+        ctx.fillText(r.hostile ? '⚠ HOSTILE' : (r.annoy > 0.5 ? 'PATROL — BACK OFF!' : 'PATROL'), sx, sy - 20);
+        ctx.textAlign = 'left';
       }
 
       // 9. Animated Stick-Men Oids
@@ -3127,6 +3210,22 @@
         }
         ctx.restore();
 
+        if (ship.autoShieldOn) {
+          ctx.font = 'bold 9px "Share Tech Mono", monospace';
+          ctx.fillStyle = '#a7f3d0';
+          ctx.fillText('⚡ AUTO-SHIELD', sx + 22, sy + 16);
+        }
+        if (ship.onPad) {
+          const full = ship.fuel >= ship.maxFuel;
+          const label = full ? '⛽ TANK FULL' : `⛽ REFUELLING ${Math.round(100 * ship.fuel / ship.maxFuel)}%`;
+          ctx.font = 'bold 10px "Share Tech Mono", monospace';
+          const tw2 = ctx.measureText(label).width;
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.6)';
+          ctx.fillRect(sx + 18, sy - 17, tw2 + 8, 15);
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText(label, sx + 22, sy - 6);
+        }
+
         // Landing computer readout when within 155m of ground
         if (alt < 155 && !ship.landed) {
           const slope = getTerrainSlope(w, ship.x);
@@ -3136,7 +3235,7 @@
           let col = '#34d399';
           if (slope >= 0.35) { status = '✖ UNEVEN TERRAIN'; col = '#fbbf24'; }
           else if (uprightErr >= 0.55) { status = '✖ LEVEL SHIP'; col = '#fbbf24'; }
-          else if (speed >= 105 && !ship.shieldActive) { status = '✖ SLOW DOWN'; col = '#fb7185'; }
+          else if (speed >= 105 && !ship.manualShield) { status = '✖ SLOW DOWN'; col = '#fb7185'; }
 
           ctx.font = 'bold 10px "Share Tech Mono", monospace';
           const label = `ALT ${Math.max(0, Math.round(alt))}M • ${status}`;
@@ -3246,6 +3345,11 @@
       const barW = Math.min(92, Math.max(54, cw * 0.11));
       drawBar(8, 8,  barW, 10, state.hull / state.maxHull, '#f43f5e', 'HULL');
       drawBar(8, 24, barW, 10, ship.energy / ship.maxEnergy, '#34d399', 'SHLD');
+      if (state.autoShield) {
+        ctx.font = 'bold 8px "Share Tech Mono", monospace';
+        ctx.fillStyle = ship.autoShieldOn ? '#ffffff' : '#6ee7b7';
+        ctx.fillText('AUTO', 34 + 8 + barW + 3, 33);
+      }
       drawBar(8, 40, barW, 10, ship.fuel / ship.maxFuel, '#fbbf24', 'FUEL');
 
       // Low fuel: flashing frame on the bar + a plate under the HUD with seconds of thrust left.
@@ -3277,7 +3381,7 @@
       }
 
       // Center Long Defender-Style Wrap-Around Panoramic Scanner
-      const leftReserve = barW + 50;
+      const leftReserve = barW + 74; // room for the AUTO tag beside the shield bar
       const rightReserve = cw < 560 ? 115 : 155;
       const radarW = Math.max(150, cw - leftReserve - rightReserve);
       const radarH = 44;
@@ -3374,7 +3478,8 @@
       const intactFacs = w.factories.filter(f => !f.destroyed).length;
       ctx.font = '10px "Share Tech Mono", monospace';
       ctx.fillStyle = '#fbbf24';
-      ctx.fillText(`FAC:${intactFacs}  ALIENS:${w.raiders.length}`, rightX, 43);
+      const hostileN = w.raiders.filter(r => r.hostile).length;
+      ctx.fillText(`FAC:${intactFacs}  ALIENS:${w.raiders.length} (${hostileN} ⚠)`, rightX, 43);
       ctx.textAlign = 'left';
 
       // Orbit Extraction Progress Bar
@@ -3500,7 +3605,7 @@
         <div class="flex justify-between"><span class="text-slate-400">Surface Gravity:</span><strong class="text-cyan-300">${sys.gravity.toFixed(2)} G</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">Oid Factories:</span><strong class="text-amber-300">${sys.factories} Complexes</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">Distress Beacons:</span><strong class="text-emerald-300">${sys.outposts || 2} Stranded Pads</strong></div>
-        <div class="flex justify-between"><span class="text-slate-400">Alien Patrols:</span><strong class="text-rose-400">${sys.raiders} Interceptors</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Alien Patrols:</span><strong class="text-rose-400">${sys.raiders} Interceptors${patrolsPeaceful(sys) ? ' (peaceful unless provoked)' : ' (hostile)'}</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">Surface Defenses:</span><strong class="${dip.truce ? 'text-cyan-300' : 'text-rose-400'}">${dip.truce ? 'UPCOM TRUCE ACTIVE' : threatStars}</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">Oid Rescue Bounty:</span><strong class="text-emerald-400">${effectiveBounty} CR / Oid${dip.bountyBonus ? ' (+30%)' : ''}</strong></div>
       `;
@@ -3515,6 +3620,8 @@
         <div class="flex justify-between"><span class="text-slate-400">Cargo / Oid Capacity:</span><strong class="text-cyan-300">${getUsedCargo()}/${getMaxCargo()} T • ${getMaxOids()} Oids</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">Career Rescues:</span><strong class="text-emerald-400">${state.totalOidsRescued} Oids</strong></div>
       `;
+      document.getElementById('btnAutoShield').textContent = state.autoShield ? 'AUTO-SHIELD: ON ⚡' : 'AUTO-SHIELD: OFF';
+      document.getElementById('btnDifficulty').textContent = `DIFFICULTY: ${diff().label} ▸`;
       document.getElementById('btnQuickRepair').textContent = repairCost > 0 ? `REPAIR HULL (${repairCost} CR)` : 'HULL 100%';
 
       renderMarketTab();
@@ -3650,7 +3757,7 @@
       // Treaties strip
       const treatiesEl = document.getElementById('upcomTreaties');
       const badges = [];
-      if (dip.truce) badges.push('<span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-400/50 text-cyan-300">TURRET TRUCE</span>');
+      if (dip.truce) badges.push('<span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-400/50 text-cyan-300">CEASEFIRE: TURRETS + PATROLS</span>');
       if (dip.tradePact) badges.push('<span class="px-2 py-0.5 rounded bg-amber-950 border border-amber-400/50 text-amber-300">TRADE PACT 10%</span>');
       if (dip.bountyBonus) badges.push('<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-400/50 text-emerald-300">OID GRANT +30%</span>');
       treatiesEl.innerHTML = badges.length ? badges.join('') : '<span class="text-slate-500">No active treaties in this system</span>';
@@ -3708,8 +3815,8 @@
       } else if (seq.has('peace') && seq.has('turrets')) {
         if (dip.mood >= 1) {
           dip.truce = true;
-          reply = `"Ceasefire transmitted to surface batteries. Turrets will hold fire!"`;
-          showToast('UPCOM TREATY: PLANETARY TURRET TRUCE ACTIVE!', 'text-cyan-300');
+          reply = `"Ceasefire sent to our batteries and patrol wings. They will hold fire — unless you fire first."`;
+          showToast('UPCOM TREATY: CEASEFIRE — TURRETS AND PATROLS HOLD FIRE!', 'text-cyan-300');
           SoundFX.playTreaty();
         } else {
           reply = `"We do not trust you yet. Offer GIFT or PEACE + FRIEND first."`;
@@ -4269,6 +4376,38 @@
       renderStationUI();
     });
 
+    function toggleAutoShield() {
+      state.autoShield = !state.autoShield;
+      SoundFX.playClick();
+      showToast(state.autoShield ? '⚡ AUTO-SHIELD ON — SHOTS ABOUT TO HIT ARE BLOCKED' : 'AUTO-SHIELD OFF', 'text-emerald-300');
+      if (state.mode === 'station') renderStationUI(); else saveGame();
+    }
+    document.getElementById('btnAutoShield').addEventListener('click', toggleAutoShield);
+
+    function setDifficulty(id) {
+      state.difficulty = id;
+      renderDiffPicker();
+      if (state.mode === 'station') renderStationUI(); else saveGame();
+    }
+    document.getElementById('btnDifficulty').addEventListener('click', () => {
+      const next = DIFF_ORDER[(DIFF_ORDER.indexOf(state.difficulty) + 1) % DIFF_ORDER.length];
+      SoundFX.playClick();
+      setDifficulty(next);
+      showToast(`DIFFICULTY: ${diff().label} — ${diff().desc}`, 'text-cyan-200');
+    });
+
+    function renderDiffPicker() {
+      const box = document.getElementById('diffPicker');
+      box.innerHTML = DIFF_ORDER.map(id => {
+        const on = id === state.difficulty;
+        return `<button data-diff="${id}" aria-pressed="${on}" class="arcade-btn ${on ? 'arcade-btn-amber' : ''} py-2 text-[11px]">${on ? '● ' : ''}${DIFFICULTY[id].label}</button>`;
+      }).join('');
+      document.getElementById('diffDesc').textContent = diff().desc;
+      box.querySelectorAll('[data-diff]').forEach(b => {
+        b.onclick = () => { SoundFX.init(); SoundFX.playClick(); setDifficulty(b.dataset.diff); };
+      });
+    }
+
     document.getElementById('btnUpcomSend').addEventListener('click', transmitUpcom);
     document.getElementById('btnUpcomClear').addEventListener('click', () => {
       state.upcomBuffer = [];
@@ -4307,6 +4446,7 @@
       if (e.code === 'KeyW' || e.code === 'ArrowUp') input.thrust = true;
       if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.shield = true;
       if (e.code === 'Space') input.fire = true;
+      if (e.code === 'KeyQ' && !e.repeat) toggleAutoShield();
       if (e.code === 'KeyP' && state.mode === 'planet') {
         state.paused = !state.paused;
         if (state.paused) { SoundFX.setThrust(false); SoundFX.setShield(false); }
@@ -4393,6 +4533,7 @@
         updateHeader();
       }
       if (!state.marketStock[state.systemId]) refreshMarketStock(state.systemId);
+      renderDiffPicker();
       requestAnimationFrame(gameLoop);
     };
   </script>
