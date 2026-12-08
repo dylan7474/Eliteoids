@@ -251,6 +251,9 @@
           <button id="btnStartGame" class="arcade-btn arcade-btn-amber w-full py-3.5 text-sm sm:text-base">
             ENTER CORIOLIS STATION
           </button>
+          <button id="btnNewCareer" class="hidden arcade-btn w-full mt-2 py-2 text-xs text-slate-300">
+            START A NEW CAREER (ERASES SAVE)
+          </button>
         </div>
       </div>
 
@@ -364,7 +367,7 @@
                   </div>
 
                   <div class="text-[11px] text-slate-400 bg-slate-950/70 p-2 rounded-lg border border-slate-800 leading-snug">
-                    <strong class="text-amber-300">HINT:</strong> Try <span class="text-cyan-300">PEACE + TURRETS</span> for a planetary ceasefire, <span class="text-cyan-300">TRADE + FRIEND</span> for a 15% market pact, <span class="text-cyan-300">HELP + OIDS + CREDITS</span> for +30% rescue bounties, or <span class="text-emerald-300">GIFT</span> (40 CR) to win over hostile aliens.
+                    <strong class="text-amber-300">HINT:</strong> Try <span class="text-cyan-300">PEACE + TURRETS</span> for a planetary ceasefire, <span class="text-cyan-300">TRADE + FRIEND</span> for a 10% market pact, <span class="text-cyan-300">HELP + OIDS + CREDITS</span> for +30% rescue bounties, or <span class="text-emerald-300">GIFT</span> (40 CR) to win over hostile aliens.
                   </div>
                 </div>
               </div>
@@ -381,7 +384,7 @@
                   <thead>
                     <tr class="border-b border-slate-700 text-slate-400">
                       <th class="py-2 px-2">COMMODITY</th>
-                      <th class="py-2 px-2">PRICE</th>
+                      <th class="py-2 px-2">BUY / SELL</th>
                       <th class="py-2 px-2">STOCK</th>
                       <th class="py-2 px-2">ON BOARD</th>
                       <th class="py-2 px-2 text-right">ACTION</th>
@@ -753,7 +756,8 @@
       upcomTalkTimer: 0,
       hyperspace: null,
       world: null,
-      lastDebrief: null
+      lastDebrief: null,
+      visitId: 0 // goes up on each hyperspace arrival
     };
 
     const input = {
@@ -798,17 +802,36 @@
     function getCommodityPrice(sys, comId, isSell = false) {
       const com = COMMODITIES.find(c => c.id === comId);
       const dip = getDiplomacy(sys.id);
-      let price = Math.round(com.base * (sys.priceMod[comId] || 1));
-      if (dip.tradePact) {
-        price = isSell ? Math.round(price * 1.15) : Math.max(5, Math.round(price * 0.85));
-      }
-      return price;
+      const base = com.base * (sys.priceMod[comId] || 1);
+      const pact = dip.tradePact ? 0.10 : 0;
+      // Stations buy back at less than they sell for (MARKET_SPREAD), so goods
+      // only make money when carried to another system. The pact improves both
+      // sides but the sell price can never reach the buy price at one station.
+      const buy = Math.max(5, Math.round(base * (1 - pact)));
+      if (!isSell) return buy;
+      const sell = Math.round(base * MARKET_SPREAD * (1 + pact));
+      return Math.max(1, Math.min(sell, buy - 1));
     }
+
+    const MARKET_SPREAD = 0.8;
+    const MARKET_MAX_STOCK = 20;
 
     function refreshMarketStock(sysId) {
       state.marketStock[sysId] = {};
       for (const com of COMMODITIES) {
         state.marketStock[sysId][com.id] = 6 + Math.floor(Math.random() * 14);
+      }
+    }
+
+    // Traders bring in a few tonnes of each commodity between visits.
+    function restockMarket(sysId) {
+      const stock = state.marketStock[sysId];
+      if (!stock) return refreshMarketStock(sysId);
+      for (const com of COMMODITIES) {
+        const have = stock[com.id] || 0;
+        if (have < MARKET_MAX_STOCK) {
+          stock[com.id] = Math.min(MARKET_MAX_STOCK, have + 1 + Math.floor(Math.random() * 3));
+        }
       }
     }
 
@@ -824,6 +847,49 @@
       if (score >= 30)  return 'COMPETENT';
       if (score >= 12)  return 'MOSTLY HARMLESS';
       return 'HARMLESS';
+    }
+
+    // ----------------------------------------------------------------------------
+    // SAVE / LOAD (localStorage). Saved whenever the station screen updates, so
+    // every docking, trade, upgrade and treaty is kept. Flight is not saved:
+    // reloading mid-sortie returns you to the station as you left it.
+    // ----------------------------------------------------------------------------
+    const SAVE_KEY = 'eliteoids-save-v1';
+    const SAVED_FIELDS = ['credits', 'systemId', 'selectedGalaxyId', 'hull', 'maxHull', 'jumpFuel',
+      'maxJumpFuel', 'totalOidsRescued', 'totalKills', 'cargo', 'marketStock', 'upgrades',
+      'diplomacy', 'visitId'];
+
+    function saveGame() {
+      try {
+        const data = { version: 1 };
+        for (const k of SAVED_FIELDS) data[k] = state[k];
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      } catch (e) { /* storage full or blocked: play on without saving */ }
+    }
+
+    function hasSave() {
+      try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+    }
+
+    function loadGame() {
+      let data;
+      try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
+      if (!data || data.version !== 1 || !STAR_SYSTEMS.some(s => s.id === data.systemId)) return false;
+      for (const k of SAVED_FIELDS) {
+        if (!(k in data)) continue;
+        const def = state[k];
+        if (def && typeof def === 'object') {
+          // merge so a missing commodity or upgrade keeps its default
+          state[k] = Object.assign(Array.isArray(def) ? [] : {}, def, data[k]);
+        } else if (typeof data[k] === typeof def) {
+          state[k] = data[k];
+        }
+      }
+      return true;
+    }
+
+    function eraseSave() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
     }
 
     // Toast notification helper
@@ -1079,6 +1145,7 @@
         spawnParticles(w, ship.x, ship.y, 45, '#fbbf24', 190, 1.0);
         spawnParticles(w, ship.x, ship.y, 35, '#f43f5e', 140, 0.9);
         setTimeout(() => {
+          if (state.world !== w) return;
           showFlightModal(
             'COBRA MK-III DESTROYED',
             `${reason} breached your hull! Escape pod recovered you to ${w.sys.name} Coriolis Station. Emergency hull rebuild applied (50% hull, rescued Oids lost).`,
@@ -2092,7 +2159,8 @@
 
       if (h.elapsed >= h.duration) {
         state.systemId = h.to.id;
-        if (!state.marketStock[state.systemId]) refreshMarketStock(state.systemId);
+        state.visitId++;
+        restockMarket(state.systemId);
         state.hyperspace = null;
         returnToStation(null);
         showToast(`DROPPED OUT OF WITCHSPACE AT ${h.to.name}`, 'text-cyan-300');
@@ -2181,6 +2249,7 @@
     }
 
     function returnToStation(debrief) {
+      if (state.mode === 'planet') restockMarket(state.systemId);
       state.mode = 'station';
       state.paused = false;
       state.world = null;
@@ -2241,6 +2310,7 @@
       renderUpcomTab();
       renderGalaxyInspector();
       drawGalaxyChart();
+      saveGame();
     }
 
     function renderMarketTab() {
@@ -2262,7 +2332,7 @@
         tr.className = 'hover:bg-slate-800/40';
         tr.innerHTML = `
           <td class="py-2 px-2 font-bold text-slate-200">${com.name}</td>
-          <td class="py-2 px-2 text-amber-300">${buyPrice} CR${sellPrice !== buyPrice ? ` <span class="text-[10px] text-emerald-400">(Sell ${sellPrice})</span>` : ''}</td>
+          <td class="py-2 px-2 text-amber-300">${buyPrice} CR <span class="text-[10px] text-emerald-400">/ Sell ${sellPrice}</span></td>
           <td class="py-2 px-2 text-slate-400">${avail} T</td>
           <td class="py-2 px-2 text-cyan-300 font-bold">${qty} T</td>
           <td class="py-2 px-2 text-right space-x-1">
@@ -2367,7 +2437,7 @@
       const treatiesEl = document.getElementById('upcomTreaties');
       const badges = [];
       if (dip.truce) badges.push('<span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-400/50 text-cyan-300">TURRET TRUCE</span>');
-      if (dip.tradePact) badges.push('<span class="px-2 py-0.5 rounded bg-amber-950 border border-amber-400/50 text-amber-300">TRADE PACT 15%</span>');
+      if (dip.tradePact) badges.push('<span class="px-2 py-0.5 rounded bg-amber-950 border border-amber-400/50 text-amber-300">TRADE PACT 10%</span>');
       if (dip.bountyBonus) badges.push('<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-400/50 text-emerald-300">OID GRANT +30%</span>');
       treatiesEl.innerHTML = badges.length ? badges.join('') : '<span class="text-slate-500">No active treaties in this system</span>';
 
@@ -2432,8 +2502,8 @@
       } else if (seq.has('trade') && seq.has('friend')) {
         if (dip.mood >= 1) {
           dip.tradePact = true;
-          reply = `"Trade Pact sealed! 15% favorable market rates unlocked."`;
-          showToast('UPCOM TREATY: 15% TRADE PACT UNLOCKED!', 'text-amber-300');
+          reply = `"Trade Pact sealed! 10% better buy and sell prices unlocked."`;
+          showToast('UPCOM TREATY: 10% TRADE PACT UNLOCKED!', 'text-amber-300');
         } else {
           reply = `"Prove friendship first before ${envoy.species} opens guild discounts."`;
         }
@@ -2446,8 +2516,11 @@
           reply = `"Earn our trust before requesting rescue subsidies."`;
         }
       } else if (seq.has('peace') || seq.has('friend')) {
-        if (dip.mood < 2) {
+        if (dip.mood < 2 && dip.warmedVisit === state.visitId) {
+          reply = `"Words are cheap, Commander. Return another time, or bring a GIFT."`;
+        } else if (dip.mood < 2) {
           dip.mood++;
+          dip.warmedVisit = state.visitId; // free goodwill only once per arrival
           reply = `"${envoy.species} acknowledges peaceful intent. Channel warms."`;
         } else {
           reply = `"We are already friends, Commander. Ask for TURRETS truce or TRADE pact."`;
@@ -2780,8 +2853,20 @@
     document.getElementById('btnStartGame').addEventListener('click', () => {
       SoundFX.init();
       SoundFX.playDock();
-      refreshMarketStock(state.systemId);
+      if (!state.marketStock[state.systemId]) refreshMarketStock(state.systemId);
       returnToStation(null);
+    });
+
+    // Two taps so a career is never wiped by one stray click.
+    let newCareerArmed = false;
+    document.getElementById('btnNewCareer').addEventListener('click', (e) => {
+      if (!newCareerArmed) {
+        newCareerArmed = true;
+        e.currentTarget.textContent = 'TAP AGAIN TO ERASE YOUR SAVED CAREER';
+        return;
+      }
+      eraseSave();
+      location.reload();
     });
 
     document.getElementById('btnLaunchPlanet').addEventListener('click', launchToPlanet);
@@ -2819,6 +2904,7 @@
 
     document.getElementById('ctrlStation').addEventListener('click', () => {
       if (state.mode !== 'planet') return;
+      if (state.world && state.world.ship.dead) return; // wreck already going down
       returnToStation(null);
       showToast('EMERGENCY ORBITAL ABORT — DOCKED AT STATION', 'text-amber-300');
     });
@@ -2832,7 +2918,8 @@
 
     // Keyboard Controls
     window.addEventListener('keydown', (e) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+      if (e.code === 'Space') e.preventDefault(); // never re-click a focused button
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         if (state.mode === 'planet') e.preventDefault();
       }
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = true;
@@ -2848,12 +2935,22 @@
     });
 
     window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') e.preventDefault();
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
       if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
       if (e.code === 'KeyW' || e.code === 'ArrowUp') input.thrust = false;
       if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.shield = false;
       if (e.code === 'Space') input.fire = false;
     });
+
+    // Key-up never arrives if the window loses focus mid-press, so let go of everything.
+    function releaseAllControls() {
+      for (const k of Object.keys(input)) input[k] = false;
+      document.querySelectorAll('.active-press').forEach(b => b.classList.remove('active-press'));
+      SoundFX.setThrust(false);
+    }
+    window.addEventListener('blur', releaseAllControls);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllControls(); });
 
     // External Touch / Mouse Arcade Controls
     function bindHoldButton(id, key) {
@@ -2909,7 +3006,12 @@
 
     window.onload = function () {
       resizeCanvas();
-      refreshMarketStock(state.systemId);
+      if (loadGame()) {
+        document.getElementById('btnStartGame').textContent = `CONTINUE CAREER — ${getCurrentSystem().name}, ${state.credits} CR`;
+        document.getElementById('btnNewCareer').classList.remove('hidden');
+        updateHeader();
+      }
+      if (!state.marketStock[state.systemId]) refreshMarketStock(state.systemId);
       requestAnimationFrame(gameLoop);
     };
   </script>
