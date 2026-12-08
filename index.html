@@ -16,7 +16,7 @@
   <style>
     :root {
       --bg-deep: #050814;
-      --panel-bg: rgba(9, 15, 34, 0.92);
+      --panel-bg: rgba(9, 15, 34, 0.5);
       --neon-cyan: #22d3ee;
       --neon-amber: #fbbf24;
       --neon-magenta: #f43f5e;
@@ -148,21 +148,60 @@
 
     /* Station modal panels */
     .station-panel {
-      background: var(--panel-bg);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(34, 211, 238, 0.35);
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(34, 211, 238, 0.07) 0%, rgba(34, 211, 238, 0) 18%),
+        var(--panel-bg);
+      backdrop-filter: blur(3px) saturate(1.3);
+      -webkit-backdrop-filter: blur(3px) saturate(1.3);
+      border: 1px solid rgba(34, 211, 238, 0.4);
       border-radius: 14px;
+      box-shadow: 0 0 40px rgba(34, 211, 238, 0.12), inset 0 1px 0 rgba(165, 243, 252, 0.18);
+    }
+    /* a slow light sweep across the station header */
+    .station-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -40%;
+      width: 40%; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(165, 243, 252, 0.9), transparent);
+      animation: panel-sweep 6s linear infinite;
+      pointer-events: none;
+      z-index: 2;
+    }
+    @keyframes panel-sweep { to { left: 100%; } }
+
+    #stTitle, .glow-text {
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+    }
+
+    /* info cards: glass with a lit top edge */
+    #stationOverlay .tab-content .rounded-xl.border,
+    #stationOverlay .tab-content .rounded-lg.border {
+      background-image: linear-gradient(180deg, rgba(148, 163, 184, 0.08), rgba(148, 163, 184, 0) 40%);
+      box-shadow: inset 0 1px 0 rgba(203, 213, 225, 0.08), 0 4px 18px rgba(0, 0, 0, 0.25);
     }
 
     .tab-btn {
+      position: relative;
       transition: all 0.15s ease;
       border-bottom: 2px solid transparent;
+      color: #cbd5e1;
     }
+    .tab-btn:hover { color: #e0f2fe; background: rgba(34, 211, 238, 0.05); }
     .tab-btn.active {
       color: var(--neon-cyan);
       border-bottom-color: var(--neon-cyan);
-      background: rgba(34, 211, 238, 0.1);
+      background: linear-gradient(180deg, rgba(34, 211, 238, 0) 0%, rgba(34, 211, 238, 0.16) 100%);
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.7);
+      box-shadow: 0 6px 14px -8px rgba(34, 211, 238, 0.9);
     }
+
+    /* status meters in the ship panel */
+    .meter { height: 6px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.25); }
+    .meter > span { display: block; height: 100%; border-radius: 999px; box-shadow: 0 0 8px currentColor; }
+    .pip { display: inline-block; width: 10px; height: 6px; margin-right: 2px; border-radius: 2px; border: 1px solid rgba(251, 191, 36, 0.7); }
+    .pip.on { background: #fbbf24; box-shadow: 0 0 6px rgba(251, 191, 36, 0.8); }
 
     /* Custom scrollbar for station tables */
     ::-webkit-scrollbar {
@@ -229,7 +268,7 @@
       </div>
 
       <!-- START / TITLE SCREEN OVERLAY -->
-      <div id="titleOverlay" class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 bg-slate-950/88 backdrop-blur-sm text-center">
+      <div id="titleOverlay" class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 bg-slate-950/40 text-center">
         <div class="max-w-lg w-full station-panel p-5 sm:p-7 shadow-2xl">
           <div class="inline-block px-3 py-1 mb-3 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs tracking-widest">
             COBRA MK-III LANDER // SECTOR 01
@@ -258,7 +297,7 @@
       </div>
 
       <!-- CORIOLIS STATION INTERFACE OVERLAY (ELITE & CAPTAIN BLOOD MODE) -->
-      <div id="stationOverlay" class="hidden absolute inset-0 z-20 flex flex-col p-2.5 sm:p-4 bg-slate-950/85 backdrop-blur-sm overflow-hidden">
+      <div id="stationOverlay" class="hidden absolute inset-0 z-20 flex flex-col p-2.5 sm:p-4 bg-slate-950/30 overflow-hidden">
         <div class="station-panel flex flex-col h-full w-full overflow-hidden">
           <!-- Station Top Bar -->
           <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-cyan-500/25 bg-slate-900/70">
@@ -405,9 +444,10 @@
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-700">
                 <span>HYPERSPACE FUEL: <strong id="galaxyFuelText" class="text-amber-400">7.0 / 7.0 LY</strong></span>
                 <div class="flex items-center gap-3 text-[11px] text-slate-400">
-                  <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full bg-cyan-400"></span>Current</span>
-                  <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>In Range</span>
-                  <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full bg-rose-500"></span>Anarchy</span>
+                  <span class="flex items-center gap-1"><span class="text-cyan-300">◉</span>You are here</span>
+                  <span class="flex items-center gap-1"><span class="text-slate-100">●</span>In range</span>
+                  <span class="flex items-center gap-1"><span class="text-slate-400">○</span>Out of range</span>
+                  <span class="flex items-center gap-1"><span class="text-rose-300">⚠</span>Anarchy</span>
                 </div>
               </div>
 
@@ -1770,11 +1810,11 @@
       }
       return c;
     }
-    function drawGlow(x, y, radius, color, alpha = 1) {
+    function drawGlow(x, y, radius, color, alpha = 1, c = ctx) {
       if (radius <= 0 || alpha <= 0) return;
-      ctx.globalAlpha = Math.min(1, alpha);
-      ctx.drawImage(glowSprite(color), x - radius, y - radius, radius * 2, radius * 2);
-      ctx.globalAlpha = 1;
+      c.globalAlpha = Math.min(1, alpha);
+      c.drawImage(glowSprite(color), x - radius, y - radius, radius * 2, radius * 2);
+      c.globalAlpha = 1;
     }
 
     let vignetteCache = { w: 0, h: 0, g: null };
@@ -1871,6 +1911,375 @@
       ctx.fill();
     }
 
+    // ----------------------------------------------------------------------------
+    // STATION / TITLE BACKDROP: the system's planet, a rotating Coriolis station,
+    // traffic coming and going. Seen through the glass station panels.
+    // ----------------------------------------------------------------------------
+    const BACKDROP_STARS = Array.from({ length: 170 }, () => ({
+      x: Math.random(), y: Math.random(), s: Math.random() < 0.15 ? 2 : 1,
+      a: 0.3 + Math.random() * 0.7, tw: 0.5 + Math.random() * 2.5, ph: Math.random() * 6
+    }));
+
+    // Cuboctahedron: the 12 permutations of (±1, ±1, 0); edges join vertices √2 apart.
+    const CORIOLIS = (() => {
+      const v = [];
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        v.push([a, b, 0], [a, 0, b], [0, a, b]);
+      }
+      const e = [];
+      for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) {
+        const d = Math.hypot(v[i][0] - v[j][0], v[i][1] - v[j][1], v[i][2] - v[j][2]);
+        if (Math.abs(d - Math.SQRT2) < 0.01) e.push([i, j]);
+      }
+      return { v, e };
+    })();
+
+    const traffic = [];
+    let trafficTimer = 1.5;
+    let lastBackdropT = 0;
+
+    function convexHull(pts) {
+      const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const lower = [], upper = [];
+      for (const q of p) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop(); lower.push(q); }
+      for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop(); upper.push(q); }
+      return lower.slice(0, -1).concat(upper.slice(0, -1));
+    }
+
+    function drawBigPlanet(px, py, r, sys, t, sunX, sunY) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(px, py, r * 1.25, sys.surfaceStroke, 0.28);
+      ctx.restore();
+
+      const lx = px + (sunX - px) / Math.hypot(sunX - px, sunY - py) * r * 0.45;
+      const ly = py + (sunY - py) / Math.hypot(sunX - px, sunY - py) * r * 0.45;
+      const body = ctx.createRadialGradient(lx, ly, r * 0.05, px, py, r);
+      body.addColorStop(0, mixHex(sys.surfaceStroke, '#ffffff', 0.25));
+      body.addColorStop(0.45, mixHex(sys.groundColor, sys.surfaceStroke, 0.35));
+      body.addColorStop(1, mixHex(sys.groundColor, '#000000', 0.7));
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.clip();
+      // slowly turning cloud bands
+      for (let k = 0; k < 9; k++) {
+        const by = py - r + (k + 0.5) * (r * 2 / 9);
+        ctx.fillStyle = k % 2 ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.08)';
+        ctx.beginPath();
+        for (let x = px - r; x <= px + r; x += 12) {
+          const y = by + Math.sin((x - px) * 0.012 + t * 0.15 + k * 1.7) * r * 0.03;
+          if (x === px - r) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.lineTo(px + r, by + r * 0.09);
+        ctx.lineTo(px - r, by + r * 0.09);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // night side away from the sun
+      const shade = ctx.createLinearGradient(lx, ly, px - (lx - px) * 2.2, py - (ly - py) * 2.2);
+      shade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      shade.addColorStop(0.55, 'rgba(0, 0, 0, 0.35)');
+      shade.addColorStop(1, 'rgba(0, 0, 0, 0.9)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(px - r, py - r, r * 2, r * 2);
+      // city lights on the night side
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 26; k++) {
+        const a = k * 2.399 + 0.6, d = Math.sqrt((k + 0.5) / 26) * r * 0.92;
+        const cx = px + Math.cos(a) * d, cy = py + Math.sin(a) * d;
+        if ((cx - px) * (lx - px) + (cy - py) * (ly - py) < -r * r * 0.05) {
+          drawGlow(cx, cy, 3 + (k % 3), '#fde68a', 0.35);
+        }
+      }
+      ctx.restore();
+
+      // bright rim on the lit edge
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgba(sys.surfaceStroke, 0.5);
+      ctx.lineWidth = 2;
+      const ang = Math.atan2(sunY - py, sunX - px);
+      ctx.beginPath();
+      ctx.arc(px, py, r, ang - 1.2, ang + 1.2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawCoriolis(cx, cy, size, t) {
+      const ay = t * 0.28, ax = 0.42;
+      const proj = CORIOLIS.v.map(([x, y, z]) => {
+        const x1 = x * Math.cos(ay) + z * Math.sin(ay);
+        const z1 = -x * Math.sin(ay) + z * Math.cos(ay);
+        const y2 = y * Math.cos(ax) - z1 * Math.sin(ax);
+        const z2 = y * Math.sin(ax) + z1 * Math.cos(ax);
+        const f = 3.4 / (3.4 - z2);
+        return [cx + x1 * size * f, cy + y2 * size * f, z2];
+      });
+      const rotate = ([x, y, z]) => {
+        const x1 = x * Math.cos(ay) + z * Math.sin(ay);
+        const z1 = -x * Math.sin(ay) + z * Math.cos(ay);
+        const y2 = y * Math.cos(ax) - z1 * Math.sin(ax);
+        const z2 = y * Math.sin(ax) + z1 * Math.cos(ax);
+        const f = 3.4 / (3.4 - z2);
+        return [cx + x1 * size * f, cy + y2 * size * f, z2];
+      };
+
+      // solid dark hull so the far side reads as behind
+      const hull = convexHull(proj.map(p => [p[0], p[1]]));
+      const g = ctx.createLinearGradient(cx - size, cy - size, cx + size, cy + size);
+      g.addColorStop(0, 'rgba(51, 65, 85, 0.95)');
+      g.addColorStop(1, 'rgba(8, 12, 24, 0.95)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (const [i, j] of CORIOLIS.e) {
+        const a = proj[i], b = proj[j];
+        const depth = ((a[2] + b[2]) / 2 + 1.4) / 2.8;
+        ctx.strokeStyle = `rgba(34, 211, 238, ${0.06 + depth * 0.25})`;
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        ctx.strokeStyle = `rgba(165, 243, 252, ${0.12 + depth * 0.8})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+      // docking slot on the +Z square face, drawn while that face is towards us
+      const n = rotate([0, 0, 1]);
+      if (n[2] > 0) {
+        const slot = [[-0.38, -0.1, 1], [0.38, -0.1, 1], [0.38, 0.1, 1], [-0.38, 0.1, 1]].map(rotate);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#000000';
+        ctx.beginPath();
+        slot.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        const sc = rotate([0, 0, 1]);
+        drawGlow(sc[0], sc[1], size * 0.25, '#fbbf24', 0.35);
+      }
+      // blinking marker lights on the corners
+      proj.forEach((p, i) => {
+        if (p[2] < -0.2) return;
+        const on = Math.floor(t * 1.6 + i * 0.37) % 3 === 0;
+        drawGlow(p[0], p[1], on ? 8 : 3, i % 2 ? '#f43f5e' : '#34d399', on ? 0.95 : 0.4);
+      });
+      ctx.restore();
+      return rotate([0, 0, 1.6]); // a point just outside the slot, where traffic appears
+    }
+
+    function renderStationBackdrop(cw, ch) {
+      const t = performance.now() / 1000;
+      const dt = Math.min(0.05, t - lastBackdropT || 0.016);
+      lastBackdropT = t;
+      const sys = getCurrentSystem();
+
+      const bg = ctx.createLinearGradient(0, 0, cw, ch);
+      bg.addColorStop(0, '#01020a');
+      bg.addColorStop(1, mixHex(sys.skyTop, '#000000', 0.45));
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // drifting nebula clouds
+      for (const [nx, ny, nr, col, a] of [
+        [0.75 + Math.sin(t * 0.05) * 0.03, 0.25, 0.55, sys.starColor, 0.14],
+        [0.35, 0.15 + Math.cos(t * 0.04) * 0.03, 0.4, '#c084fc', 0.08],
+        [0.55, 0.7, 0.5, '#22d3ee', 0.06]
+      ]) {
+        const g = ctx.createRadialGradient(cw * nx, ch * ny, 0, cw * nx, ch * ny, Math.max(cw, ch) * nr);
+        g.addColorStop(0, rgba(col, a));
+        g.addColorStop(1, rgba(col, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      for (const s of BACKDROP_STARS) {
+        ctx.fillStyle = `rgba(226, 232, 240, ${s.a * (0.6 + 0.4 * Math.sin(t * s.tw + s.ph))})`;
+        ctx.fillRect(s.x * cw, s.y * ch, s.s, s.s);
+      }
+
+      // the system's sun, top right
+      const sunX = cw * 0.94, sunY = ch * 0.08;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(sunX, sunY, Math.max(cw, ch) * 0.35, sys.starColor, 0.35);
+      drawGlow(sunX, sunY, 60, '#ffffff', 0.8);
+      ctx.restore();
+
+      drawBigPlanet(cw * 0.2, ch * 1.08, Math.max(ch * 0.72, cw * 0.32), sys, t, sunX, sunY);
+
+      const stSize = Math.min(cw, ch) * 0.17;
+      const stX = cw * 0.84, stY = ch * 0.4;
+      const slot = drawCoriolis(stX, stY, stSize, t);
+
+      // traffic: ships leave the slot and fly off past the viewer
+      trafficTimer -= dt;
+      if (trafficTimer <= 0) {
+        trafficTimer = 2.5 + Math.random() * 3;
+        const a = Math.random() * Math.PI * 2;
+        traffic.push({ x: slot[0], y: slot[1], vx: Math.cos(a) * 30, vy: Math.sin(a) * 18 + 6, life: 0, col: Math.random() < 0.5 ? '#fbbf24' : '#e0f2fe' });
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = traffic.length - 1; i >= 0; i--) {
+        const s = traffic[i];
+        s.life += dt;
+        const grow = 1 + s.life * s.life * 0.9;
+        s.x += s.vx * dt * grow;
+        s.y += s.vy * dt * grow;
+        if (s.life > 7 || s.x < -50 || s.x > cw + 50 || s.y < -50 || s.y > ch + 50) { traffic.splice(i, 1); continue; }
+        ctx.strokeStyle = rgba(s.col, 0.4);
+        ctx.lineWidth = Math.min(3, 0.6 * grow);
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x - s.vx * 0.25 * grow, s.y - s.vy * 0.25 * grow);
+        ctx.stroke();
+        drawGlow(s.x, s.y, 3 + grow * 2, s.col, 0.9);
+      }
+      ctx.restore();
+
+      ctx.fillStyle = getVignette(cw, ch);
+      ctx.fillRect(0, 0, cw, ch);
+    }
+
+    // ----------------------------------------------------------------------------
+    // WITCHSPACE: light trails, a turning vortex, colours shifting from the
+    // origin star to the destination star, then the new world rushing in.
+    // ----------------------------------------------------------------------------
+    function renderHyperspace(cw, ch) {
+      const h = state.hyperspace;
+      const p = Math.min(1, h.elapsed / h.duration);
+      const spool = Math.min(1, h.elapsed / 0.6);
+      const col = mixHex(h.from.starColor, h.to.starColor, Math.min(1, p * 1.25));
+      const c1 = mixHex('#22d3ee', col, 0.5);
+      const c2 = mixHex('#f43f5e', col, 0.35);
+      const shake = p < 0.85 ? (1.5 + spool * 3) : 0.6;
+      const cx = cw / 2 + (Math.random() - 0.5) * shake;
+      const cy = ch / 2 + (Math.random() - 0.5) * shake;
+      const R = Math.max(cw, ch);
+
+      // fade the last frame instead of clearing it: everything leaves light trails
+      ctx.fillStyle = h.elapsed < 0.05 ? '#02040d' : 'rgba(2, 4, 13, 0.32)';
+      ctx.fillRect(0, 0, cw, ch);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // vortex core and spiral arms
+      drawGlow(cx, cy, R * (0.18 + 0.05 * Math.sin(h.elapsed * 7)) * spool, col, 0.18);
+      drawGlow(cx, cy, 26 + spool * 20, '#ffffff', 0.25);
+      ctx.lineWidth = 2.5;
+      for (let arm = 0; arm < 5; arm++) {
+        ctx.strokeStyle = rgba(arm % 2 ? c1 : c2, 0.10 * spool);
+        ctx.beginPath();
+        for (let k = 0; k <= 36; k++) {
+          const rr = Math.pow(k / 36, 1.6) * R * 0.75;
+          const a = arm * (Math.PI * 2 / 5) + h.elapsed * 2.4 + k * 0.16;
+          const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.8;
+          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // tunnel rings
+      const ringCount = 14;
+      for (let i = 0; i < ringCount; i++) {
+        const z = ((i / ringCount) + h.elapsed * (0.35 + spool * 0.6)) % 1;
+        const radius = Math.pow(z, 2.2) * R * 0.9;
+        const rot = h.elapsed * 1.2 + i * 0.3;
+        const rc = i % 2 === 0 ? c1 : c2;
+        for (const [lw, a] of [[6 + z * 8, 0.12 * z], [1.2 + z * 2, 0.75 * z]]) {
+          ctx.strokeStyle = rgba(rc, a * spool);
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          for (let k = 0; k <= 12; k++) {
+            const ang = rot + (k / 12) * Math.PI * 2;
+            const wob = 1 + Math.sin(ang * 3 + h.elapsed * 4) * 0.04;
+            const x = cx + Math.cos(ang) * radius * wob, y = cy + Math.sin(ang) * radius * wob;
+            if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // star streaks: transparent tail, bright head
+      for (const s of h.stars) {
+        const len = (14 + p * 80) * spool + 2;
+        const x1 = cx + Math.cos(s.angle) * s.dist, y1 = cy + Math.sin(s.angle) * s.dist;
+        const x2 = cx + Math.cos(s.angle) * (s.dist + len), y2 = cy + Math.sin(s.angle) * (s.dist + len);
+        const g = ctx.createLinearGradient(x1, y1, x2, y2);
+        g.addColorStop(0, rgba(s.color, 0));
+        g.addColorStop(1, rgba(s.color, 0.9));
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 1 + (s.dist / R) * 3;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // the destination world rushes in, then a white flash as we drop out
+      if (p > 0.78) {
+        const k = (p - 0.78) / 0.22;
+        const r = k * k * Math.min(cw, ch) * 0.7;
+        const sys = h.to;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        drawGlow(cw / 2, ch / 2, r * 1.6, sys.starColor, 0.6 * k);
+        ctx.restore();
+        const g = ctx.createRadialGradient(cw / 2 - r * 0.4, ch / 2 - r * 0.4, r * 0.05, cw / 2, ch / 2, Math.max(1, r));
+        g.addColorStop(0, mixHex(sys.surfaceStroke, '#ffffff', 0.4));
+        g.addColorStop(1, mixHex(sys.groundColor, '#000000', 0.5));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cw / 2, ch / 2, Math.max(1, r), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (p > 0.9) {
+        ctx.fillStyle = `rgba(240, 249, 255, ${(p - 0.9) / 0.1})`;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      // telemetry plate: from ▸ to, and a progress bar
+      const remainingLY = Math.max(0, h.dist * (1 - p)).toFixed(2);
+      const pw = Math.min(380, cw - 40), px = (cw - pw) / 2, py = 20;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
+      ctx.fillRect(px, py, pw, 66);
+      ctx.strokeStyle = rgba(c1, 0.8);
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(px, py, pw, 66);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 13px "Orbitron", sans-serif';
+      ctx.fillText(`WITCHSPACE  ${h.from.name} ▸ ${h.to.name}`, cw / 2, py + 22);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '11px "Share Tech Mono", monospace';
+      ctx.fillText(`DISTANCE REMAINING: ${remainingLY} LY`, cw / 2, py + 40);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillRect(px + 16, py + 49, pw - 32, 7);
+      const bar = ctx.createLinearGradient(px + 16, 0, px + pw - 16, 0);
+      bar.addColorStop(0, h.from.starColor);
+      bar.addColorStop(1, h.to.starColor);
+      ctx.fillStyle = bar;
+      ctx.fillRect(px + 16, py + 49, (pw - 32) * p, 7);
+      ctx.textAlign = 'left';
+    }
+
     function renderFrame() {
       const cw = canvas.clientWidth || 800;
       const ch = canvas.clientHeight || 500;
@@ -1881,16 +2290,7 @@
       }
 
       if (state.mode !== 'planet' || !state.world) {
-        // Ambient deep space backdrop behind Title / Coriolis Station
-        ctx.fillStyle = '#030712';
-        ctx.fillRect(0, 0, cw, ch);
-        const t = performance.now() * 0.0004;
-        for (let i = 0; i < 65; i++) {
-          const sx = ((i * 197.3 + t * (12 + (i % 5) * 6)) % cw + cw) % cw;
-          const sy = (i * 89.7) % ch;
-          ctx.fillStyle = `rgba(186, 230, 253, ${0.25 + (i % 4) * 0.18})`;
-          ctx.fillRect(sx, sy, (i % 3 === 0) ? 2 : 1, (i % 3 === 0) ? 2 : 1);
-        }
+        renderStationBackdrop(cw, ch);
         return;
       }
 
@@ -2824,78 +3224,6 @@
       }
     }
 
-    function renderHyperspace(cw, ch) {
-      const h = state.hyperspace;
-      const p = Math.min(1, h.elapsed / h.duration);
-      const shake = Math.sin(h.elapsed * 45) * (p < 0.85 ? 3.5 : 0.8);
-      const cx = cw / 2 + shake;
-      const cy = ch / 2 + Math.cos(h.elapsed * 37) * 2.5;
-
-      ctx.fillStyle = '#02040d';
-      ctx.fillRect(0, 0, cw, ch);
-
-      // Rotating Neon Witchspace Wireframe Rings
-      const ringCount = 12;
-      for (let i = 0; i < ringCount; i++) {
-        const z = ((i / ringCount) + h.elapsed * 0.9) % 1;
-        const radius = Math.pow(z, 2.1) * Math.max(cw, ch) * 0.85;
-        const rot = h.elapsed * 1.4 + i * 0.35;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
-        ctx.strokeStyle = i % 2 === 0 ? `rgba(34, 211, 238, ${z * 0.85})` : `rgba(244, 63, 94, ${z * 0.65})`;
-        ctx.lineWidth = 1.2 + z * 2.2;
-        ctx.beginPath();
-        for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * Math.PI * 2;
-          const rx = Math.cos(a) * radius;
-          const ry = Math.sin(a) * radius;
-          if (k === 0) ctx.moveTo(rx, ry);
-          else ctx.lineTo(rx, ry);
-        }
-        ctx.closePath();
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Hyperspeed Star Streaks
-      for (const s of h.stars) {
-        const x1 = cx + Math.cos(s.angle) * s.dist;
-        const y1 = cy + Math.sin(s.angle) * s.dist;
-        const x2 = cx + Math.cos(s.angle) * (s.dist + 24 + p * 45);
-        const y2 = cy + Math.sin(s.angle) * (s.dist + 24 + p * 45);
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-
-      // HUD Telemetry Overlay
-      const remainingLY = Math.max(0, h.dist * (1 - p)).toFixed(2);
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
-      ctx.fillRect(cw / 2 - 170, 22, 340, 56);
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.6)';
-      ctx.strokeRect(cw / 2 - 170, 22, 340, 56);
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#22d3ee';
-      ctx.font = 'bold 14px "Orbitron", sans-serif';
-      ctx.fillText(`WITCHSPACE TRANSIT ▸ ${h.to.name}`, cw / 2, 44);
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '12px "Share Tech Mono", monospace';
-      ctx.fillText(`DISTANCE REMAINING: ${remainingLY} LY`, cw / 2, 66);
-      ctx.textAlign = 'left';
-
-      // Arrival White-Cyan Flash
-      if (p > 0.88) {
-        const alpha = (p - 0.88) / 0.12;
-        ctx.fillStyle = `rgba(224, 242, 254, ${alpha})`;
-        ctx.fillRect(0, 0, cw, ch);
-      }
-    }
-
     // ----------------------------------------------------------------------------
     // 7. CORIOLIS STATION UI, GALAXY MAP & CAPTAIN BLOOD UPCOM
     // ----------------------------------------------------------------------------
@@ -2956,7 +3284,9 @@
       const repairCost = Math.ceil((state.maxHull - state.hull) * 1.5);
       document.getElementById('shipStatusSummary').innerHTML = `
         <div class="flex justify-between"><span class="text-slate-400">Hull Integrity:</span><strong class="${state.hull < 50 ? 'text-rose-400' : 'text-emerald-300'}">${Math.round(state.hull)} / ${state.maxHull}%</strong></div>
+        <div class="meter"><span style="width:${Math.round(100 * state.hull / state.maxHull)}%;background:linear-gradient(90deg,#be123c,#f43f5e);color:#f43f5e"></span></div>
         <div class="flex justify-between"><span class="text-slate-400">Jump Fuel:</span><strong class="text-amber-300">${state.jumpFuel.toFixed(1)} / ${state.maxJumpFuel.toFixed(1)} LY</strong></div>
+        <div class="meter"><span style="width:${Math.round(100 * state.jumpFuel / state.maxJumpFuel)}%;background:linear-gradient(90deg,#b45309,#fbbf24);color:#fbbf24"></span></div>
         <div class="flex justify-between"><span class="text-slate-400">Cargo / Oid Capacity:</span><strong class="text-cyan-300">${getUsedCargo()}/${getMaxCargo()} T • ${getMaxOids()} Oids</strong></div>
         <div class="flex justify-between"><span class="text-slate-400">Career Rescues:</span><strong class="text-emerald-400">${state.totalOidsRescued} Oids</strong></div>
       `;
@@ -3042,7 +3372,7 @@
           <div>
             <div class="flex items-center justify-between">
               <h4 class="font-display text-xs sm:text-sm font-bold text-cyan-300">${upg.name}</h4>
-              <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[11px] font-bold">LVL ${lvl}/${upg.maxLvl}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[11px] font-bold whitespace-nowrap">${'<span class="pip on"></span>'.repeat(lvl)}${'<span class="pip"></span>'.repeat(upg.maxLvl - lvl)} LVL ${lvl}/${upg.maxLvl}</span>
             </div>
             <p class="text-xs text-slate-400 mt-1">${upg.desc}</p>
           </div>
@@ -3204,99 +3534,191 @@
         c.width = Math.floor(w * dpr);
         c.height = Math.floor(h * dpr);
       }
-      const uctx = c.getContext('2d');
-      uctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const u = c.getContext('2d');
+      u.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const envoy = ALIEN_ENVOYS[state.systemId] || ALIEN_ENVOYS.lave;
       const talking = state.upcomTalkTimer > 0;
-      const breath = Math.sin(t * 2.2) * 3;
+      const breath = Math.sin(t * 2.2) * 2.5;
       const blink = Math.sin(t * 1.1) > 0.96;
+      const flicker = Math.random() < 0.03 ? 0.6 : 1;          // hologram glitch now and then
+      const jitter = Math.random() < 0.04 ? (Math.random() - 0.5) * 6 : 0;
 
-      uctx.fillStyle = '#050312';
-      uctx.fillRect(0, 0, w, h);
+      // dark booth with a coloured backlight
+      u.fillStyle = '#04020d';
+      u.fillRect(0, 0, w, h);
+      const back = u.createRadialGradient(w / 2, h * 0.45, 5, w / 2, h * 0.45, Math.max(w, h) * 0.6);
+      back.addColorStop(0, rgba(envoy.skin, 0.22));
+      back.addColorStop(1, rgba(envoy.skin, 0));
+      u.fillStyle = back;
+      u.fillRect(0, 0, w, h);
 
-      // Subtle retro grid
-      uctx.strokeStyle = 'rgba(217, 70, 239, 0.12)';
-      uctx.lineWidth = 1;
-      for (let x = 0; x < w; x += 20) {
-        uctx.beginPath(); uctx.moveTo(x, 0); uctx.lineTo(x, h); uctx.stroke();
+      // perspective floor grid
+      u.strokeStyle = rgba(envoy.skin, 0.16);
+      u.lineWidth = 1;
+      const horizon = h * 0.72;
+      for (let k = -8; k <= 8; k++) {
+        u.beginPath();
+        u.moveTo(w / 2 + k * 8, horizon);
+        u.lineTo(w / 2 + k * 60, h);
+        u.stroke();
       }
-      for (let y = 0; y < h; y += 20) {
-        uctx.beginPath(); uctx.moveTo(0, y); uctx.lineTo(w, y); uctx.stroke();
+      for (let k = 0; k < 6; k++) {
+        const y = horizon + Math.pow(((k + (t * 0.6) % 1) / 6), 2) * (h - horizon);
+        u.beginPath(); u.moveTo(0, y); u.lineTo(w, y); u.stroke();
       }
 
-      const cx = w / 2;
-      const cy = h * 0.48 + breath;
+      // projector beam
+      const beam = u.createLinearGradient(0, h, 0, h * 0.1);
+      beam.addColorStop(0, rgba(envoy.skin, 0.25));
+      beam.addColorStop(1, rgba(envoy.skin, 0));
+      u.fillStyle = beam;
+      u.beginPath();
+      u.moveTo(w / 2 - 10, h - 8);
+      u.lineTo(w / 2 + 10, h - 8);
+      u.lineTo(w / 2 + 75, 6);
+      u.lineTo(w / 2 - 75, 6);
+      u.closePath();
+      u.fill();
 
-      // Alien Head Shape
-      uctx.save();
-      uctx.fillStyle = envoy.skin + '33';
-      uctx.strokeStyle = envoy.skin;
-      uctx.lineWidth = 2.2;
-      uctx.beginPath();
+      const cx = w / 2 + jitter;
+      const cy = h * 0.44 + breath;
+      u.save();
+      u.globalAlpha = flicker;
+
+      // shoulders
+      const sh = u.createLinearGradient(0, cy + 30, 0, h);
+      sh.addColorStop(0, rgba(envoy.skin, 0.45));
+      sh.addColorStop(1, rgba(envoy.skin, 0));
+      u.fillStyle = sh;
+      u.beginPath();
+      u.moveTo(cx - 14, cy + 34);
+      u.quadraticCurveTo(cx - 70, cy + 44, cx - 80, h);
+      u.lineTo(cx + 80, h);
+      u.quadraticCurveTo(cx + 70, cy + 44, cx + 14, cy + 34);
+      u.closePath();
+      u.fill();
+
+      // head with lit shading
+      const head = u.createRadialGradient(cx - 14, cy - 20, 4, cx, cy, 56);
+      head.addColorStop(0, mixHex(envoy.skin, '#ffffff', 0.45));
+      head.addColorStop(0.5, rgba(envoy.skin, 0.75));
+      head.addColorStop(1, rgba(mixHex(envoy.skin, '#000000', 0.6), 0.9));
+      u.fillStyle = head;
+      u.strokeStyle = envoy.skin;
+      u.lineWidth = 2;
+      u.beginPath();
       if (envoy.shape === 'tall') {
-        uctx.ellipse(cx, cy, 34, 48, 0, 0, Math.PI * 2);
+        u.ellipse(cx, cy, 33, 47, 0, 0, Math.PI * 2);
       } else if (envoy.shape === 'wide') {
-        uctx.ellipse(cx, cy, 48, 34, 0, 0, Math.PI * 2);
+        u.ellipse(cx, cy, 48, 33, 0, 0, Math.PI * 2);
       } else if (envoy.shape === 'horned') {
-        uctx.moveTo(cx - 38, cy - 42);
-        uctx.lineTo(cx - 20, cy - 18);
-        uctx.lineTo(cx + 20, cy - 18);
-        uctx.lineTo(cx + 38, cy - 42);
-        uctx.lineTo(cx + 34, cy + 20);
-        uctx.lineTo(cx, cy + 44);
-        uctx.lineTo(cx - 34, cy + 20);
-        uctx.closePath();
+        u.moveTo(cx - 40, cy - 46);
+        u.quadraticCurveTo(cx - 30, cy - 24, cx - 20, cy - 20);
+        u.lineTo(cx + 20, cy - 20);
+        u.quadraticCurveTo(cx + 30, cy - 24, cx + 40, cy - 46);
+        u.quadraticCurveTo(cx + 44, cy - 6, cx + 34, cy + 20);
+        u.quadraticCurveTo(cx + 18, cy + 40, cx, cy + 44);
+        u.quadraticCurveTo(cx - 18, cy + 40, cx - 34, cy + 20);
+        u.quadraticCurveTo(cx - 44, cy - 6, cx - 40, cy - 46);
+        u.closePath();
       } else {
-        uctx.arc(cx, cy, 40, 0, Math.PI * 2);
+        u.arc(cx, cy, 40, 0, Math.PI * 2);
       }
-      uctx.fill();
-      uctx.stroke();
+      u.fill();
+      u.stroke();
 
-      // Eyes
-      const eyeCount = envoy.eyes;
-      for (let i = 0; i < eyeCount; i++) {
-        const ex = cx + (i - (eyeCount - 1) / 2) * 20;
-        const ey = cy - 8 - (eyeCount === 3 && i === 1 ? 10 : 0);
-        uctx.fillStyle = envoy.accent;
+      // brow ridge
+      u.strokeStyle = rgba(mixHex(envoy.skin, '#000000', 0.5), 0.8);
+      u.lineWidth = 2;
+      u.beginPath();
+      u.moveTo(cx - 24, cy - 18);
+      u.quadraticCurveTo(cx, cy - 26 + (talking ? Math.sin(t * 9) * 2 : 0), cx + 24, cy - 18);
+      u.stroke();
+
+      // glowing eyes that look around
+      const lookX = Math.sin(t * 0.7) * 1.8, lookY = Math.cos(t * 0.9) * 1;
+      for (let i = 0; i < envoy.eyes; i++) {
+        const ex = cx + (i - (envoy.eyes - 1) / 2) * 20;
+        const ey = cy - 8 - (envoy.eyes === 3 && i === 1 ? 10 : 0);
+        u.save();
+        u.globalCompositeOperation = 'lighter';
+        drawGlow(ex, ey, 14, envoy.accent, 0.55 * flicker, u);
+        u.restore();
+        u.fillStyle = envoy.accent;
         if (blink) {
-          uctx.fillRect(ex - 5, ey, 10, 2);
+          u.fillRect(ex - 5, ey, 10, 2);
         } else {
-          uctx.beginPath();
-          uctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
-          uctx.fill();
-          uctx.fillStyle = '#020617';
-          uctx.beginPath();
-          uctx.arc(ex + Math.sin(t) * 1.5, ey, 2.2, 0, Math.PI * 2);
-          uctx.fill();
+          u.beginPath();
+          u.ellipse(ex, ey, 6, 5, 0, 0, Math.PI * 2);
+          u.fill();
+          u.fillStyle = '#020617';
+          u.beginPath();
+          u.ellipse(ex + lookX, ey + lookY, 1.6, 3.4, 0, 0, Math.PI * 2);
+          u.fill();
+          u.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          u.fillRect(ex - 3, ey - 3, 1.6, 1.6);
         }
       }
 
-      // Animated Mouth
-      const mouthOpen = talking ? 4 + Math.abs(Math.sin(t * 28)) * 9 : 2;
-      uctx.strokeStyle = envoy.accent;
-      uctx.fillStyle = '#020617';
-      uctx.beginPath();
-      uctx.ellipse(cx, cy + 20, 14, mouthOpen, 0, 0, Math.PI * 2);
-      uctx.fill();
-      uctx.stroke();
-      uctx.restore();
-
-      // Voiceprint Oscilloscope along bottom
-      uctx.strokeStyle = talking ? '#f0abfc' : 'rgba(34, 211, 238, 0.45)';
-      uctx.lineWidth = 1.6;
-      uctx.beginPath();
-      for (let x = 10; x < w - 10; x += 4) {
-        const amp = talking ? (Math.sin(x * 0.18 + t * 32) * 10 * Math.sin((x / w) * Math.PI)) : (Math.sin(x * 0.1 + t * 3) * 2);
-        const y = h - 18 + amp;
-        if (x === 10) uctx.moveTo(x, y);
-        else uctx.lineTo(x, y);
+      // mouth
+      const mouthOpen = talking ? 3 + Math.abs(Math.sin(t * 28)) * 8 : 1.6;
+      u.fillStyle = '#12021a';
+      u.strokeStyle = envoy.accent;
+      u.lineWidth = 1.5;
+      u.beginPath();
+      u.ellipse(cx, cy + 20, 13, mouthOpen, 0, 0, Math.PI * 2);
+      u.fill();
+      u.stroke();
+      if (talking) {
+        u.save();
+        u.globalCompositeOperation = 'lighter';
+        drawGlow(cx, cy + 20, 12, envoy.accent, 0.5, u);
+        u.restore();
       }
-      uctx.stroke();
+      u.restore();
+
+      // hologram scanlines and a rolling bright band
+      u.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      for (let y = 0; y < h; y += 3) u.fillRect(0, y, w, 1);
+      const bandY = ((t * 40) % (h + 40)) - 20;
+      const band = u.createLinearGradient(0, bandY - 12, 0, bandY + 12);
+      band.addColorStop(0, rgba(envoy.skin, 0));
+      band.addColorStop(0.5, rgba(envoy.skin, 0.12));
+      band.addColorStop(1, rgba(envoy.skin, 0));
+      u.fillStyle = band;
+      u.fillRect(0, bandY - 12, w, 24);
+
+      // voiceprint along the bottom, with glow while the envoy speaks
+      u.save();
+      u.globalCompositeOperation = 'lighter';
+      for (const [lw, a] of [[5, 0.15], [1.6, 0.9]]) {
+        u.strokeStyle = talking ? rgba('#f0abfc', a) : rgba('#22d3ee', a * 0.5);
+        u.lineWidth = lw;
+        u.beginPath();
+        for (let x = 10; x < w - 10; x += 3) {
+          const amp = talking ? (Math.sin(x * 0.18 + t * 32) * 10 * Math.sin((x / w) * Math.PI)) : (Math.sin(x * 0.1 + t * 3) * 2);
+          const y = h - 16 + amp;
+          if (x === 10) u.moveTo(x, y); else u.lineTo(x, y);
+        }
+        u.stroke();
+      }
+      u.restore();
+
+      // corner brackets
+      u.strokeStyle = rgba(envoy.skin, 0.7);
+      u.lineWidth = 1.5;
+      for (const [x, y, dx, dy] of [[6, 6, 1, 1], [w - 6, 6, -1, 1], [6, h - 6, 1, -1], [w - 6, h - 6, -1, -1]]) {
+        u.beginPath();
+        u.moveTo(x, y + dy * 12); u.lineTo(x, y); u.lineTo(x + dx * 12, y);
+        u.stroke();
+      }
     }
 
     // ----------------------------------------------------------------------------
-    // 9. INTERACTIVE ELITE GALAXY CHART
+    // 9. INTERACTIVE GALAXY CHART
+    // Markers use shape as well as colour: ringed core = here, filled = in range,
+    // hollow = out of range, ⚠ = anarchy.
     // ----------------------------------------------------------------------------
     function getStarCanvasPos(sys, cw, ch) {
       const padX = 36;
@@ -3306,6 +3728,10 @@
         y: padY + (sys.y / 7.0) * (ch - padY * 2)
       };
     }
+
+    const CHART_STARS = Array.from({ length: 220 }, () => ({
+      x: Math.random(), y: Math.random(), a: 0.15 + Math.random() * 0.5, s: Math.random() < 0.1 ? 1.6 : 0.9
+    }));
 
     function drawGalaxyChart(t = 0) {
       const gc = document.getElementById('galaxyCanvas');
@@ -3317,95 +3743,158 @@
         gc.width = Math.floor(cw * dpr);
         gc.height = Math.floor(ch * dpr);
       }
-      const gctx = gc.getContext('2d');
-      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const g = gc.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      gctx.fillStyle = '#020614';
-      gctx.fillRect(0, 0, cw, ch);
+      g.fillStyle = '#020511';
+      g.fillRect(0, 0, cw, ch);
 
-      // Nebula glow
-      const neb = gctx.createRadialGradient(cw * 0.35, ch * 0.45, 10, cw * 0.35, ch * 0.45, cw * 0.55);
-      neb.addColorStop(0, 'rgba(34, 211, 238, 0.09)');
-      neb.addColorStop(0.6, 'rgba(192, 132, 252, 0.05)');
-      neb.addColorStop(1, 'transparent');
-      gctx.fillStyle = neb;
-      gctx.fillRect(0, 0, cw, ch);
+      // nebula clouds
+      for (const [nx, ny, nr, col, a] of [[0.3, 0.45, 0.5, '#22d3ee', 0.10], [0.75, 0.3, 0.4, '#c084fc', 0.10], [0.85, 0.75, 0.35, '#f43f5e', 0.07], [0.45, 0.85, 0.3, '#34d399', 0.05]]) {
+        const ng = g.createRadialGradient(cw * nx, ch * ny, 0, cw * nx, ch * ny, cw * nr);
+        ng.addColorStop(0, rgba(col, a * (0.85 + 0.15 * Math.sin(t * 0.5 + nx * 9))));
+        ng.addColorStop(1, rgba(col, 0));
+        g.fillStyle = ng;
+        g.fillRect(0, 0, cw, ch);
+      }
+      for (const s of CHART_STARS) {
+        g.fillStyle = `rgba(203, 213, 225, ${s.a})`;
+        g.fillRect(s.x * cw, s.y * ch, s.s, s.s);
+      }
+
+      // faint chart grid
+      g.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+      g.lineWidth = 1;
+      for (let x = 0; x < cw; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ch); g.stroke(); }
+      for (let y = 0; y < ch; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(cw, y); g.stroke(); }
 
       const cur = getCurrentSystem();
       const curPos = getStarCanvasPos(cur, cw, ch);
       const scaleX = (cw - 72) / 9.5;
       const scaleY = (ch - 60) / 7.0;
 
-      // Trade lane constellation lines between nearby systems
-      gctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
-      gctx.lineWidth = 1;
+      // trade lanes
+      g.lineWidth = 1;
       for (let i = 0; i < STAR_SYSTEMS.length; i++) {
         for (let j = i + 1; j < STAR_SYSTEMS.length; j++) {
-          const a = STAR_SYSTEMS[i];
-          const b = STAR_SYSTEMS[j];
+          const a = STAR_SYSTEMS[i], b = STAR_SYSTEMS[j];
           if (getSystemDistance(a, b) <= 3.3) {
-            const pa = getStarCanvasPos(a, cw, ch);
-            const pb = getStarCanvasPos(b, cw, ch);
-            gctx.beginPath();
-            gctx.moveTo(pa.x, pa.y);
-            gctx.lineTo(pb.x, pb.y);
-            gctx.stroke();
+            const pa = getStarCanvasPos(a, cw, ch), pb = getStarCanvasPos(b, cw, ch);
+            const lg = g.createLinearGradient(pa.x, pa.y, pb.x, pb.y);
+            lg.addColorStop(0, rgba(a.starColor, 0.25));
+            lg.addColorStop(1, rgba(b.starColor, 0.25));
+            g.strokeStyle = lg;
+            g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
           }
         }
       }
 
-      // Fuel Range Circle around current system
-      gctx.save();
-      gctx.strokeStyle = 'rgba(52, 211, 153, 0.5)';
-      gctx.setLineDash([5, 5]);
-      gctx.lineWidth = 1.4;
-      gctx.beginPath();
-      gctx.ellipse(curPos.x, curPos.y, state.jumpFuel * scaleX, state.jumpFuel * scaleY, 0, 0, Math.PI * 2);
-      gctx.stroke();
-      gctx.restore();
+      // fuel range: soft fill + turning dashed edge
+      const rx = state.jumpFuel * scaleX, ry = state.jumpFuel * scaleY;
+      g.save();
+      g.translate(curPos.x, curPos.y);
+      g.scale(1, ry / Math.max(1, rx));
+      const rg = g.createRadialGradient(0, 0, 0, 0, 0, Math.max(1, rx));
+      rg.addColorStop(0, 'rgba(52, 211, 153, 0.0)');
+      rg.addColorStop(0.85, 'rgba(52, 211, 153, 0.05)');
+      rg.addColorStop(1, 'rgba(52, 211, 153, 0.14)');
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(0, 0, Math.max(1, rx), 0, Math.PI * 2); g.fill();
+      g.restore();
+      g.save();
+      g.strokeStyle = 'rgba(52, 211, 153, 0.6)';
+      g.setLineDash([5, 5]);
+      g.lineDashOffset = -t * 8;
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.ellipse(curPos.x, curPos.y, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
 
-      // Draw all star systems
+      // course to the selected star, with a dot running along it
+      const sel = STAR_SYSTEMS.find(s => s.id === state.selectedGalaxyId);
+      if (sel && sel.id !== cur.id) {
+        const sp = getStarCanvasPos(sel, cw, ch);
+        const ok = getSystemDistance(cur, sel) <= state.jumpFuel + 0.01;
+        g.save();
+        g.strokeStyle = ok ? '#fbbf24' : '#f43f5e';
+        g.setLineDash(ok ? [6, 4] : [2, 5]);
+        g.lineDashOffset = -t * 20;
+        g.lineWidth = 1.8;
+        g.beginPath(); g.moveTo(curPos.x, curPos.y); g.lineTo(sp.x, sp.y); g.stroke();
+        g.restore();
+        if (ok) {
+          const k = (t * 0.6) % 1;
+          g.save();
+          g.globalCompositeOperation = 'lighter';
+          drawGlow(curPos.x + (sp.x - curPos.x) * k, curPos.y + (sp.y - curPos.y) * k, 8, '#fbbf24', 0.9, g);
+          g.restore();
+        }
+      }
+
+      // stars
       for (const sys of STAR_SYSTEMS) {
         const pos = getStarCanvasPos(sys, cw, ch);
-        const dist = getSystemDistance(cur, sys);
-        const inRange = dist <= state.jumpFuel + 0.01;
+        const inRange = getSystemDistance(cur, sys) <= state.jumpFuel + 0.01;
         const isCurrent = sys.id === cur.id;
         const isSelected = sys.id === state.selectedGalaxyId;
+        const anarchy = sys.gov === 'Anarchy';
 
-        // Course line to selected target
-        if (isSelected && !isCurrent) {
-          gctx.save();
-          gctx.strokeStyle = inRange ? '#fbbf24' : '#f43f5e';
-          gctx.setLineDash([4, 4]);
-          gctx.lineWidth = 1.6;
-          gctx.beginPath();
-          gctx.moveTo(curPos.x, curPos.y);
-          gctx.lineTo(pos.x, pos.y);
-          gctx.stroke();
-          gctx.restore();
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        drawGlow(pos.x, pos.y, (isCurrent ? 26 : 16) * (0.9 + 0.1 * Math.sin(t * 2 + pos.x)), sys.starColor, inRange || isCurrent ? 0.75 : 0.3, g);
+        g.restore();
+
+        if (isCurrent) {
+          for (let k = 0; k < 2; k++) {
+            const ph = ((t * 0.7) + k * 0.5) % 1;
+            g.strokeStyle = `rgba(34, 211, 238, ${1 - ph})`;
+            g.lineWidth = 1.2;
+            g.beginPath(); g.arc(pos.x, pos.y, 6 + ph * 18, 0, Math.PI * 2); g.stroke();
+          }
+          g.fillStyle = '#ecfeff';
+          g.beginPath(); g.arc(pos.x, pos.y, 4, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#22d3ee';
+          g.lineWidth = 1.5;
+          g.beginPath(); g.arc(pos.x, pos.y, 6.5, 0, Math.PI * 2); g.stroke();
+        } else if (inRange) {
+          g.fillStyle = mixHex(sys.starColor, '#ffffff', 0.5);
+          g.beginPath(); g.arc(pos.x, pos.y, 4, 0, Math.PI * 2); g.fill();
+        } else {
+          g.strokeStyle = 'rgba(148, 163, 184, 0.85)';
+          g.lineWidth = 1.4;
+          g.beginPath(); g.arc(pos.x, pos.y, 3.6, 0, Math.PI * 2); g.stroke();
         }
 
-        // Star glow & core
-        gctx.fillStyle = sys.gov === 'Anarchy' ? '#f43f5e' : (isCurrent ? '#22d3ee' : (inRange ? '#34d399' : '#64748b'));
-        gctx.beginPath();
-        gctx.arc(pos.x, pos.y, isCurrent ? 5.5 : 4.2, 0, Math.PI * 2);
-        gctx.fill();
-
-        // Targeting reticle on selected star
         if (isSelected) {
-          const r = 11 + Math.sin(t * 5) * 2;
-          gctx.strokeStyle = '#fbbf24';
-          gctx.lineWidth = 1.5;
-          gctx.beginPath();
-          gctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-          gctx.stroke();
+          const r = 12 + Math.sin(t * 5) * 1.5;
+          g.save();
+          g.translate(pos.x, pos.y);
+          g.rotate(t * 0.8);
+          g.strokeStyle = '#fbbf24';
+          g.lineWidth = 1.5;
+          for (let q = 0; q < 4; q++) {
+            g.beginPath();
+            g.arc(0, 0, r, q * Math.PI / 2 + 0.25, q * Math.PI / 2 + Math.PI / 2 - 0.25);
+            g.stroke();
+          }
+          g.restore();
         }
 
-        // Star Name Label
-        gctx.fillStyle = isSelected ? '#fef08a' : '#cbd5e1';
-        gctx.font = 'bold 10px "Share Tech Mono", monospace';
-        gctx.fillText(sys.name, pos.x + 8, pos.y + 3);
+        g.font = 'bold 10px "Share Tech Mono", monospace';
+        const label = sys.name + (anarchy ? ' ⚠' : '');
+        g.fillStyle = 'rgba(2, 6, 23, 0.65)';
+        g.fillRect(pos.x + 8, pos.y - 6, g.measureText(label).width + 4, 12);
+        g.fillStyle = isSelected ? '#fef08a' : anarchy ? '#fda4af' : (inRange || isCurrent ? '#e2e8f0' : '#94a3b8');
+        g.fillText(label, pos.x + 10, pos.y + 3);
       }
+
+      // vignette
+      const vg = g.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.4, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+      vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vg.addColorStop(1, 'rgba(0, 0, 0, 0.5)');
+      g.fillStyle = vg;
+      g.fillRect(0, 0, cw, ch);
     }
 
     function renderGalaxyInspector() {
